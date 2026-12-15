@@ -2,17 +2,22 @@ package com.prismcrew.prismPortal.ui
 
 import android.Manifest
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.os.Build
+import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Logout
@@ -21,7 +26,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -47,8 +55,16 @@ fun DashboardScreen(
     val prefs = remember { context.getSharedPreferences("PrismPortalPrefs", Context.MODE_PRIVATE) }
 
     val username = userEmail
-    // ÖMÜR BOYU DEĞİŞMEYEN BENZERSİZ UID KONTROLÜ
     val isAdmin = userId == PrismBackend.ADMIN_UID
+
+    var avatarBase64 by remember { mutableStateOf(prefs.getString("saved_avatar", "") ?: "") }
+    val avatarBitmap = remember(avatarBase64) {
+        if (avatarBase64.isBlank()) null
+        else try {
+            val bytes = Base64.decode(avatarBase64, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        } catch (_: Exception) { null }
+    }
 
     var announcements by remember { mutableStateOf<List<AnnouncementItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
@@ -106,6 +122,15 @@ fun DashboardScreen(
     }
 
     LaunchedEffect(Unit) {
+        PrismBackend.fetchUserProfile(username, object : PrismBackend.ProfileDataCallback {
+            override fun onLoaded(bio: String, remoteAvatar: String) {
+                if (remoteAvatar.isNotEmpty()) {
+                    avatarBase64 = remoteAvatar
+                    prefs.edit().putString("saved_avatar", remoteAvatar).apply()
+                }
+            }
+        })
+
         NotificationHelper.createNotificationChannel(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -137,13 +162,34 @@ fun DashboardScreen(
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onOpenProfile) {
-                    Icon(
-                        imageVector = Icons.Default.AccountCircle,
-                        contentDescription = "Profil ve Ayarlar",
-                        tint = PrismTheme.PrimaryPurple
-                    )
+                // SAĞ ÜSTTE KULLANICININ KENDİ PROFİL FOTOĞRAFI AVATARI
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(PrismTheme.PrismGradient)
+                        .border(1.5.dp, PrismTheme.AccentCyan, CircleShape)
+                        .clickable { onOpenProfile() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (avatarBitmap != null) {
+                        Image(
+                            bitmap = avatarBitmap.asImageBitmap(),
+                            contentDescription = "Profil ve Ayarlar",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Text(
+                            text = username.take(1).uppercase(),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color.White
+                        )
+                    }
                 }
+
+                Spacer(modifier = Modifier.width(6.dp))
 
                 if (isAdmin) {
                     IconButton(onClick = onOpenAdmin) {

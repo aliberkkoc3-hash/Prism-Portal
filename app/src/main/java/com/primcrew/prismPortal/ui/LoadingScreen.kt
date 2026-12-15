@@ -199,7 +199,7 @@ fun LoadingScreen(message: String = "Prism Portal hazırlanıyor...") {
                         Spacer(modifier = Modifier.height(28.dp))
 
             Text(
-                text = "Prism Portal",
+                text = "PrismPortal",
                 style = TextStyle(
                     brush = PrismTheme.PrismGradient,
                     fontSize = 30.sp,
@@ -249,6 +249,29 @@ fun LoadingScreen(message: String = "Prism Portal hazırlanıyor...") {
                 text = message,
                 fontSize = 13.sp,
                 color = PrismTheme.TextMuted
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "Powered by Prism Crew",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.8.sp,
+                color = PrismTheme.TextMuted
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = "v1.5.0",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.2.sp,
+                color = PrismTheme.AccentCyan.copy(alpha = 0.85f)
             )
         }
     }
