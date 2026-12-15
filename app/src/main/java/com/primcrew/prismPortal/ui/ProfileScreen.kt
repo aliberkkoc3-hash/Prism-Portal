@@ -33,11 +33,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.prismcrew.prismPortal.backend.PrismBackend
-import com.prismcrew.prismPortal.core.service.NotificationHelper
+import com.prismcrew.prismPortal.core.service.PrismLiveService
 import com.prismcrew.prismPortal.core.service.SystemAccountHelper
 import java.io.ByteArrayOutputStream
 
@@ -52,15 +51,13 @@ fun ProfileScreen(
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("PrismPortalPrefs", Context.MODE_PRIVATE) }
 
-    var newNameInput by remember { mutableStateOf(currentUsername) }
+    var usernameInput by remember { mutableStateOf(currentUsername) }
     var bioInput by remember { mutableStateOf(prefs.getString("saved_bio", "Prism Crew ekosistemi üyesi.") ?: "") }
     var avatarBase64 by remember { mutableStateOf(prefs.getString("saved_avatar", "") ?: "") }
-    var isUpdating by remember { mutableStateOf(false) }
-
     var isGridEnabled by remember { mutableStateOf(prefs.getBoolean("grid_enabled", true)) }
     var isNotifEnabled by remember { mutableStateOf(prefs.getBoolean("notif_enabled", true)) }
+    var isSaving by remember { mutableStateOf(false) }
 
-    // Buluttan güncel Biyo ve Profil Fotosunu çek
     LaunchedEffect(currentUsername) {
         PrismBackend.fetchUserProfile(currentUsername, object : PrismBackend.ProfileDataCallback {
             override fun onLoaded(bio: String, remoteAvatar: String) {
@@ -74,24 +71,28 @@ fun ProfileScreen(
         })
     }
 
-    // Galeriden Fotoğraf Seçici
-    val imagePickerLauncher = rememberLauncherForActivityResult(
+    val imagePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
-            val encoded = encodeUriToBase64(context, uri)
+            val encoded = encodeImageToSmallBase64(context, uri)
             if (encoded != null) {
                 avatarBase64 = encoded
                 prefs.edit().putString("saved_avatar", encoded).apply()
-                showProfileToast(context, "Fotoğraf seçildi! Kaydetmeyi unutma.")
+                Toast.makeText(context, "Fotoğraf seçildi! Kaydetmeyi unutma.", Toast.LENGTH_SHORT).show()
             } else {
-                showProfileToast(context, "Fotoğraf okunamadı.")
+                Toast.makeText(context, "Fotoğraf işlenemedi.", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
-    val avatarBitmap = remember(avatarBase64) { decodeBase64ToBitmap(avatarBase64) }
-
+    val avatarBitmap = remember(avatarBase64) {
+        if (avatarBase64.isBlank()) null
+        else try {
+            val bytes = Base64.decode(avatarBase64, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        } catch (_: Exception) { null }
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -124,19 +125,16 @@ fun ProfileScreen(
             border = BorderStroke(1.dp, PrismTheme.CardBorderGradient)
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
+                modifier = Modifier.padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // TIKLANABİLİR PROFİL FOTOĞRAFI ALANI
                 Box(
                     modifier = Modifier
-                        .size(92.dp)
+                        .size(96.dp)
                         .clip(CircleShape)
                         .background(PrismTheme.PrismGradient)
                         .border(2.dp, PrismTheme.AccentCyan, CircleShape)
-                        .clickable { imagePickerLauncher.launch("image/*") },
+                        .clickable { imagePicker.launch("image/*") },
                     contentAlignment = Alignment.Center
                 ) {
                     if (avatarBitmap != null) {
@@ -148,10 +146,27 @@ fun ProfileScreen(
                         )
                     } else {
                         Text(
-                            text = currentUsername.take(1).uppercase(),
-                            fontSize = 36.sp,
+                            text = usernameInput.take(1).uppercase(),
+                            fontSize = 38.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color.White
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(PrismTheme.CardDark)
+                            .border(1.dp, PrismTheme.AccentCyan, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CameraAlt,
+                            contentDescription = "Fotoğraf Değiştir",
+                            tint = PrismTheme.AccentCyan,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
@@ -159,63 +174,20 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Fotoğrafı değiştirmek için dokun",
+                    text = "Fotoğraf değiştirmek için dokun",
                     fontSize = 11.sp,
-                    color = PrismTheme.AccentCyan,
-                    modifier = Modifier.clickable { imagePickerLauncher.launch("image/*") }
+                    color = PrismTheme.AccentCyan
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = "@$currentUsername",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = bioInput.ifBlank { "Biyografi eklenmemiş." },
-                    fontSize = 13.sp,
-                    color = PrismTheme.TextMuted,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "✓ Resmi Prism Portal Hesabı",
-                    fontSize = 11.sp,
-                    color = PrismTheme.AccentGreen
-                )
-            }
-        }
                 Spacer(modifier = Modifier.height(18.dp))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = PrismTheme.CardDark.copy(alpha = 0.92f)),
-            border = BorderStroke(1.dp, PrismTheme.BorderGlow)
-        ) {
-            Column(modifier = Modifier.padding(18.dp)) {
-                Text(
-                    text = "Profilini Düzenle",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-
                 OutlinedTextField(
-                    value = newNameInput,
-                    onValueChange = { newNameInput = it },
+                    value = usernameInput,
+                    onValueChange = { usernameInput = it },
                     label = { Text("Kullanıcı Adı") },
-                    leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = PrismTheme.PrimaryPurple) },
+                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null, tint = PrismTheme.PrimaryPurple) },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -225,48 +197,51 @@ fun ProfileScreen(
                     value = bioInput,
                     onValueChange = { if (it.length <= 140) bioInput = it },
                     label = { Text("Biyografi (Maks. 140 karakter)") },
-                    leadingIcon = { Icon(Icons.Default.EditNote, contentDescription = null, tint = PrismTheme.AccentCyan) },
+                    leadingIcon = { Icon(Icons.Default.Info, contentDescription = null, tint = PrismTheme.AccentCyan) },
                     minLines = 2,
                     maxLines = 3,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
                 Button(
                     onClick = {
-                        val trimmed = newNameInput.trim()
-                        if (trimmed.length < 3) {
-                            showProfileToast(context, "Kullanıcı adı en az 3 karakter olmalı!")
+                        val cleanName = usernameInput.trim()
+                        if (cleanName.length < 3) {
+                            Toast.makeText(context, "Kullanıcı adı en az 3 karakter olmalı!", Toast.LENGTH_SHORT).show()
                             return@Button
                         }
-                        isUpdating = true
+                        isSaving = true
                         PrismBackend.updateUserProfile(
                             oldUsername = currentUsername,
-                            newUsername = trimmed,
+                            newUsername = cleanName,
                             bio = bioInput,
                             avatarBase64 = avatarBase64,
                             callback = object : PrismBackend.SimpleActionCallback {
                                 override fun onDone(success: Boolean, message: String) {
-                                    isUpdating = false
-                                    showProfileToast(context, message)
-                                    if (success) {
-                                        prefs.edit()
-                                            .putString("saved_username", trimmed)
-                                            .putString("saved_bio", bioInput.trim())
-                                            .putString("saved_avatar", avatarBase64)
-                                            .apply()
-                                        SystemAccountHelper.addSystemAccount(context, trimmed)
-                                        onUsernameUpdated(trimmed)
+                                    Handler(Looper.getMainLooper()).post {
+                                        isSaving = false
+                                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                        if (success) {
+                                            prefs.edit()
+                                                .putString("saved_username", cleanName)
+                                                .putString("saved_bio", bioInput.trim())
+                                                .putString("saved_avatar", avatarBase64)
+                                                .apply()
+                                            SystemAccountHelper.removeSystemAccount(context)
+                                            SystemAccountHelper.addSystemAccount(context, cleanName)
+                                            onUsernameUpdated(cleanName)
+                                        }
                                     }
                                 }
                             }
                         )
                     },
-                    enabled = !isUpdating,
+                    enabled = !isSaving,
                     contentPadding = PaddingValues(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -278,10 +253,10 @@ fun ProfileScreen(
                             .background(PrismTheme.ButtonGradient),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (isUpdating) {
+                        if (isSaving) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
                         } else {
-                            Text("Profili Kaydet", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 14.sp)
+                            Text("Profili Kaydet", fontWeight = FontWeight.Bold, color = Color.White)
                         }
                     }
                 }
@@ -291,14 +266,14 @@ fun ProfileScreen(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = PrismTheme.CardDark.copy(alpha = 0.92f)),
             border = BorderStroke(1.dp, PrismTheme.BorderGlow)
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Text(
-                    text = "Görünüm & Bildirim Ayarları",
-                    fontSize = 16.sp,
+                    text = "Uygulama Tercihleri",
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
@@ -311,20 +286,21 @@ fun ProfileScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Hareketli Grid Arka Plan", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Siber kareli ızgara animasyonunu göster", color = PrismTheme.TextMuted, fontSize = 11.sp)
+                        Text("Hareketli Grid Arka Plan", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                        Text("Kayan siber ızgara efektini aç veya kapat", fontSize = 11.sp, color = PrismTheme.TextMuted)
                     }
                     Switch(
                         checked = isGridEnabled,
-                        onCheckedChange = {
-                            isGridEnabled = it
-                            prefs.edit().putBoolean("grid_enabled", it).apply()
-                            onGridToggle(it)
-                        }
+                        onCheckedChange = { checked ->
+                            isGridEnabled = checked
+                            prefs.edit().putBoolean("grid_enabled", checked).apply()
+                            onGridToggle(checked)
+                        },
+                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = PrismTheme.ButtonPurple)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = PrismTheme.BorderDark)
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -332,46 +308,32 @@ fun ProfileScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Canlı Duyuru Bildirimleri", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Yeni duyurularda bildirim gönder", color = PrismTheme.TextMuted, fontSize = 11.sp)
+                        Text("Canlı Duyuru Bildirimleri", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                        Text("Uygulama kapalıyken bile 5 sn'de bir anlık bildirim al", fontSize = 11.sp, color = PrismTheme.TextMuted)
                     }
                     Switch(
                         checked = isNotifEnabled,
-                        onCheckedChange = {
-                            isNotifEnabled = it
-                            prefs.edit().putBoolean("notif_enabled", it).apply()
-                        }
+                        onCheckedChange = { checked ->
+                            isNotifEnabled = checked
+                            prefs.edit().putBoolean("notif_enabled", checked).apply()
+                            if (checked) {
+                                PrismLiveService.start(context)
+                            } else {
+                                PrismLiveService.stop(context)
+                            }
+                        },
+                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = PrismTheme.AccentCyan)
                     )
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                OutlinedButton(
-                    onClick = {
-                        NotificationHelper.showAnnouncementNotification(
-                            context = context,
-                            tag = "TEST",
-                            title = "PrismPortal Bildirim Testi",
-                            content = "Bildirim sistemin sorunsuz çalışıyor @$currentUsername!"
-                        )
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.NotificationsActive, contentDescription = null, tint = PrismTheme.AccentCyan, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Test Bildirimi Gönder", color = Color.White, fontSize = 13.sp)
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Button(
+        OutlinedButton(
             onClick = onLogout,
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = PrismTheme.AccentPink.copy(alpha = 0.2f)),
             border = BorderStroke(1.dp, PrismTheme.AccentPink),
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)
@@ -380,45 +342,25 @@ fun ProfileScreen(
             Spacer(modifier = Modifier.width(8.dp))
             Text("Hesaptan Güvenli Çıkış Yap", color = PrismTheme.AccentPink, fontWeight = FontWeight.Bold)
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = "Prism Portal v1.4 • Prism Crew (PCSL v1.0)",
-            fontSize = 11.sp,
-            color = PrismTheme.TextDim,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-        )
     }
 }
 
-private fun encodeUriToBase64(context: Context, uri: Uri): String? {
+private fun encodeImageToSmallBase64(context: Context, uri: Uri): String? {
     return try {
-        val input = context.contentResolver.openInputStream(uri) ?: return null
-        val original = BitmapFactory.decodeStream(input)
-        input.close()
-        // Veritabanında hızlı yüklenmesi için 220x220 boyutuna optimize et
-        val scaled = Bitmap.createScaledBitmap(original, 220, 220, true)
-        val out = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.JPEG, 80, out)
-        Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        val inputStream = context.contentResolver.openInputStream(uri) ?: return null
+        val original = BitmapFactory.decodeStream(inputStream) ?: return null
+        inputStream.close()
+
+        val maxDim = 220
+        val ratio = minOf(maxDim.toFloat() / original.width, maxDim.toFloat() / original.height)
+        val width = (original.width * ratio).toInt().coerceAtLeast(1)
+        val height = (original.height * ratio).toInt().coerceAtLeast(1)
+        val scaled = Bitmap.createScaledBitmap(original, width, height, true)
+
+        val baos = ByteArrayOutputStream()
+        scaled.compress(Bitmap.CompressFormat.JPEG, 78, baos)
+        Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
     } catch (_: Exception) {
         null
-    }
-}
-
-private fun decodeBase64ToBitmap(base64Str: String): Bitmap? {
-    if (base64Str.isBlank()) return null
-    return try {
-        val bytes = Base64.decode(base64Str, Base64.DEFAULT)
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-    } catch (_: Exception) {
-        null
-    }
-}
-
-private fun showProfileToast(context: Context, msg: String) {
-    Handler(Looper.getMainLooper()).post {
-        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
     }
 }

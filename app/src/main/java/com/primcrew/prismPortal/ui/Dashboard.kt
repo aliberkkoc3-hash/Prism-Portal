@@ -64,7 +64,7 @@ fun DashboardScreen(
 
     val username = userEmail
     val isAdmin = userId == PrismBackend.ADMIN_UID
-    val currentAppVersion = "1.6.0"
+    val currentAppVersion = "1.7.0"
 
     var avatarBase64 by remember { mutableStateOf(prefs.getString("saved_avatar", "") ?: "") }
     val avatarBitmap = remember(avatarBase64) {
@@ -140,7 +140,9 @@ fun DashboardScreen(
                     release.apkUrl.isNotBlank() &&
                     release.versionName.trim() != currentAppVersion
                 ) {
-                    availableUpdate = release
+                    Handler(Looper.getMainLooper()).post {
+                        availableUpdate = release
+                    }
                 }
             }
         })
@@ -243,6 +245,7 @@ fun DashboardScreen(
             }
         )
     }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -327,7 +330,6 @@ fun DashboardScreen(
                 }
             }
         }
-
         Spacer(modifier = Modifier.height(14.dp))
 
         Card(
@@ -422,6 +424,7 @@ fun DashboardScreen(
         }
     }
 }
+
 @Composable
 fun AnnouncementCard(item: AnnouncementItem) {
     val tagColor = when (item.tag.uppercase()) {

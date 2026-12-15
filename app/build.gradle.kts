@@ -18,8 +18,8 @@ android {
         applicationId = "com.prismcrew.prismPortal"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.5.0"
+        versionCode = 7
+        versionName = "1.7.0"
     }
 
     signingConfigs {
