@@ -26,3 +26,11 @@ data class RegisterCodeItem(
     val code: String,
     val isVerified: Boolean
 )
+
+data class CrashReportItem(
+    val id: Long,
+    val username: String,
+    val deviceInfo: String,
+    val report: String,
+    val dateStr: String
+)

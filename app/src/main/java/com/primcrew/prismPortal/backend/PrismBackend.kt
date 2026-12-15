@@ -1,6 +1,7 @@
 package com.prismcrew.prismPortal.backend
 
 import com.prismcrew.prismPortal.states.AnnouncementItem
+import com.prismcrew.prismPortal.states.CrashReportItem
 import com.prismcrew.prismPortal.states.RegisterCodeItem
 import org.json.JSONArray
 import org.json.JSONObject
@@ -12,7 +13,6 @@ object PrismBackend {
     private const val SUPABASE_URL = "https://rphdvzroscxlmmdzureh.supabase.co"
     private const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwaGR2enJvc2N4bG1tZHp1cmVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyODI2MDUsImV4cCI6MjExMjg1ODYwNX0.Y9sEIbA32qvBIxKypWFl9jUJOfQmnQ0oGRW4USRG_Ic"
 
-    // SENİN ÖMÜR BOYU DEĞİŞMEYECEK BENZERSİZ ADMIN UID KODUN
     const val ADMIN_UID = "8528f9c2-53fa-4c0a-aac9-a04a5289a14b"
 
     interface AuthCallback {
@@ -33,6 +33,11 @@ object PrismBackend {
 
     interface AdminCodesCallback {
         fun onLoaded(list: List<RegisterCodeItem>)
+        fun onError(error: String)
+    }
+
+    interface AdminCrashCallback {
+        fun onLoaded(list: List<CrashReportItem>)
         fun onError(error: String)
     }
 
@@ -188,6 +193,7 @@ object PrismBackend {
             }
         }.start()
     }
+
     fun fetchUserProfile(username: String, callback: ProfileDataCallback) {
         Thread {
             try {
@@ -226,6 +232,58 @@ object PrismBackend {
                 }
             } catch (e: Exception) {
                 callback.onDone(false, "Bağlantı hatası: ${e.message}")
+            }
+        }.start()
+    }
+    fun submitCrashReport(username: String, deviceInfo: String, report: String, callback: SimpleActionCallback) {
+        Thread {
+            try {
+                val payload = JSONObject().apply {
+                    put("p_username", username)
+                    put("p_device", deviceInfo)
+                    put("p_report", report)
+                }
+                val res = sendRequest("POST", "$SUPABASE_URL/rest/v1/rpc/submit_crash_report", payload.toString(), null)
+                if (res.first == 200 && res.second.trim() == "true") {
+                    callback.onDone(true, "Hata raporu Prism Crew ekibine iletildi!")
+                } else {
+                    callback.onDone(false, "Rapor gönderilemedi.")
+                }
+            } catch (e: Exception) {
+                callback.onDone(false, "Bağlantı hatası: ${e.message}")
+            }
+        }.start()
+    }
+
+    fun adminFetchCrashReports(adminUid: String, adminPassword: String, callback: AdminCrashCallback) {
+        Thread {
+            try {
+                val payload = JSONObject().apply {
+                    put("p_admin_uid", adminUid)
+                    put("p_password", adminPassword)
+                }
+                val res = sendRequest("POST", "$SUPABASE_URL/rest/v1/rpc/admin_get_crash_reports", payload.toString(), null)
+                if (res.first == 200) {
+                    val arr = JSONArray(res.second)
+                    val list = mutableListOf<CrashReportItem>()
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.getJSONObject(i)
+                        list.add(
+                            CrashReportItem(
+                                id = obj.optLong("id"),
+                                username = obj.optString("username", "Anonim"),
+                                deviceInfo = obj.optString("device_info", ""),
+                                report = obj.optString("report", ""),
+                                dateStr = obj.optString("date_str", "")
+                            )
+                        )
+                    }
+                    callback.onLoaded(list)
+                } else {
+                    callback.onError("Raporlar alınamadı (${res.first})")
+                }
+            } catch (e: Exception) {
+                callback.onError("Hata: ${e.message}")
             }
         }.start()
     }
