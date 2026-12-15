@@ -1,5 +1,10 @@
 package com.prismcrew.prismPortal.ui
 
+import android.Manifest
+import android.content.Context
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -7,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Refresh
@@ -15,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -23,15 +30,30 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.prismcrew.prismPortal.backend.PrismBackend
+import com.prismcrew.prismPortal.core.service.NotificationHelper
 import com.prismcrew.prismPortal.states.AnnouncementItem
 import kotlinx.coroutines.delay
 
 @Composable
-fun DashboardScreen(userEmail: String, onLogout: () -> Unit) {
+fun DashboardScreen(
+    userEmail: String,
+    onOpenAdmin: () -> Unit,
+    onLogout: () -> Unit
+) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("PrismPortalPrefs", Context.MODE_PRIVATE) }
+
     val username = userEmail
+    val isAdmin = username.equals("JRBFAli", ignoreCase = true)
+
     var announcements by remember { mutableStateOf<List<AnnouncementItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { }
+    )
 
     fun loadAnnouncements(silent: Boolean = false) {
         if (!silent) {
@@ -40,6 +62,29 @@ fun DashboardScreen(userEmail: String, onLogout: () -> Unit) {
         }
         PrismBackend.fetchAnnouncements(object : PrismBackend.AnnouncementsCallback {
             override fun onLoaded(list: List<AnnouncementItem>) {
+                if (list.isNotEmpty()) {
+                    val newest = list.first()
+                    val lastSeenTitle = prefs.getString("last_seen_announcement", "") ?: ""
+                    if (lastSeenTitle != newest.title) {
+                        prefs.edit().putString("last_seen_announcement", newest.title).apply()
+                        if (lastSeenTitle.isNotEmpty()) {
+                            NotificationHelper.showAnnouncementNotification(
+                                context = context,
+                                tag = newest.tag,
+                                title = newest.title,
+                                content = newest.content
+                            )
+                        }
+                    }
+
+                    val unseenIds = list.filter { item ->
+                        item.seenBy.none { it.equals(username, ignoreCase = true) }
+                    }.map { it.id }
+                    if (unseenIds.isNotEmpty()) {
+                        PrismBackend.markAnnouncementsSeen(unseenIds, username)
+                    }
+                }
+
                 announcements = list
                 isLoading = false
                 errorMessage = null
@@ -55,28 +100,28 @@ fun DashboardScreen(userEmail: String, onLogout: () -> Unit) {
     }
 
     LaunchedEffect(Unit) {
+        NotificationHelper.createNotificationChannel(context)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         loadAnnouncements(silent = false)
         while (true) {
             delay(20_000L)
             loadAnnouncements(silent = true)
         }
     }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(PrismTheme.BgDark)
-            .background(PrismTheme.BgRadialGlow)
             .padding(20.dp)
     ) {
-        // ÜST BAR
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Prism Portal",
+                text = "Portal",
                 style = TextStyle(
                     brush = PrismTheme.PrismGradient,
                     fontSize = 24.sp,
@@ -85,7 +130,17 @@ fun DashboardScreen(userEmail: String, onLogout: () -> Unit) {
                 )
             )
 
-            Row {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (isAdmin) {
+                    IconButton(onClick = onOpenAdmin) {
+                        Icon(
+                            imageVector = Icons.Default.AdminPanelSettings,
+                            contentDescription = "Admin Panel",
+                            tint = PrismTheme.AccentPink
+                        )
+                    }
+                }
+
                 IconButton(onClick = { loadAnnouncements(silent = false) }) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
@@ -93,6 +148,7 @@ fun DashboardScreen(userEmail: String, onLogout: () -> Unit) {
                         tint = PrismTheme.AccentCyan
                     )
                 }
+
                 IconButton(onClick = onLogout) {
                     Icon(
                         imageVector = Icons.Default.Logout,
@@ -105,11 +161,10 @@ fun DashboardScreen(userEmail: String, onLogout: () -> Unit) {
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // KARŞILAMA BANNER'I (Prizma Kenarlıklı)
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = PrismTheme.CardDark),
+            colors = CardDefaults.cardColors(containerColor = PrismTheme.CardDark.copy(alpha = 0.92f)),
             border = BorderStroke(1.dp, PrismTheme.CardBorderGradient)
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
@@ -139,7 +194,6 @@ fun DashboardScreen(userEmail: String, onLogout: () -> Unit) {
 
         Spacer(modifier = Modifier.height(22.dp))
 
-        // DUYURULAR BAŞLIĞI VE 20 SN NOTU
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -170,7 +224,6 @@ fun DashboardScreen(userEmail: String, onLogout: () -> Unit) {
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // DUYURU LİSTESİ
         when {
             isLoading -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -200,10 +253,8 @@ fun DashboardScreen(userEmail: String, onLogout: () -> Unit) {
         }
     }
 }
-
 @Composable
 fun AnnouncementCard(item: AnnouncementItem) {
-    // Etikete göre dinamik vurgu rengi
     val tagColor = when (item.tag.uppercase()) {
         "YENİ" -> PrismTheme.AccentCyan
         "ÖNEMLİ", "UYARI" -> PrismTheme.AccentPink
@@ -214,7 +265,7 @@ fun AnnouncementCard(item: AnnouncementItem) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = PrismTheme.CardDark),
+        colors = CardDefaults.cardColors(containerColor = PrismTheme.CardDark.copy(alpha = 0.92f)),
         border = BorderStroke(1.dp, PrismTheme.BorderGlow)
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
@@ -256,6 +307,30 @@ fun AnnouncementCard(item: AnnouncementItem) {
                 color = PrismTheme.TextMuted,
                 lineHeight = 19.sp
             )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val seenCount = item.seenBy.size
+                if (seenCount > 0) {
+                    Text(
+                        text = "✓✓ Görüldü • $seenCount kişi",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PrismTheme.AccentCyan
+                    )
+                } else {
+                    Text(
+                        text = "✓ Gönderildi",
+                        fontSize = 11.sp,
+                        color = PrismTheme.TextDim
+                    )
+                }
+            }
         }
     }
 }

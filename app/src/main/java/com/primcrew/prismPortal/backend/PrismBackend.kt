@@ -1,6 +1,7 @@
 package com.prismcrew.prismPortal.backend
 
 import com.prismcrew.prismPortal.states.AnnouncementItem
+import com.prismcrew.prismPortal.states.RegisterCodeItem
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -9,10 +10,16 @@ import java.net.URL
 object PrismBackend {
 
     private const val SUPABASE_URL = "https://rphdvzroscxlmmdzureh.supabase.co"
-    private const val SUPABASE_ANON_KEY = "sb_publishable_vYZRqsVDKZEueeYLkx72Ew_EJJpCIau"
+    private const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwaGR2enJvc2N4bG1tZHp1cmVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyODI2MDUsImV4cCI6MjExMjg1ODYwNX0.Y9sEIbA32qvBIxKypWFl9jUJOfQmnQ0oGRW4USRG_Ic"
 
     interface AuthCallback {
-        fun onSuccess(message: String)
+        fun onSuccess(username: String)
+        fun onNeedsCode(userId: String, username: String, token: String)
+        fun onError(error: String)
+    }
+
+    interface CodeVerifyCallback {
+        fun onVerified(username: String)
         fun onError(error: String)
     }
 
@@ -21,8 +28,15 @@ object PrismBackend {
         fun onError(error: String)
     }
 
-    // CANLI DUYURULARI SUPABASE'DEN ÇEKME
-    fun fetchAnnouncements(callback: AnnouncementsCallback) {
+    interface AdminCodesCallback {
+        fun onLoaded(list: List<RegisterCodeItem>)
+        fun onError(error: String)
+    }
+
+    interface SimpleActionCallback {
+        fun onDone(success: Boolean, message: String)
+    }
+        fun fetchAnnouncements(callback: AnnouncementsCallback) {
         Thread {
             try {
                 val url = URL("$SUPABASE_URL/rest/v1/announcements?select=*&order=id.desc")
@@ -39,12 +53,22 @@ object PrismBackend {
 
                     for (i in 0 until arr.length()) {
                         val obj = arr.getJSONObject(i)
+                        val seenArr = obj.optJSONArray("seen_by")
+                        val seenList = mutableListOf<String>()
+                        if (seenArr != null) {
+                            for (j in 0 until seenArr.length()) {
+                                seenList.add(seenArr.optString(j))
+                            }
+                        }
+
                         items.add(
                             AnnouncementItem(
+                                id = obj.optLong("id", 0L),
                                 tag = obj.optString("tag", "DUYURU"),
                                 title = obj.optString("title", ""),
                                 content = obj.optString("content", ""),
-                                date = obj.optString("date_label", "")
+                                date = obj.optString("date_label", ""),
+                                seenBy = seenList
                             )
                         )
                     }
@@ -58,7 +82,21 @@ object PrismBackend {
         }.start()
     }
 
-    // GİRİŞ İŞLEMİ + KULLANICI ADINI ÇEKME
+    fun markAnnouncementsSeen(ids: List<Long>, username: String) {
+        if (ids.isEmpty() || username.isBlank()) return
+        Thread {
+            for (id in ids) {
+                try {
+                    val payload = JSONObject().apply {
+                        put("p_announcement_id", id)
+                        put("p_username", username.trim())
+                    }
+                    sendRequest("POST", "$SUPABASE_URL/rest/v1/rpc/mark_announcement_seen", payload.toString(), null)
+                } catch (_: Exception) {}
+            }
+        }.start()
+    }
+
     fun login(email: String, password: String, callback: AuthCallback) {
         Thread {
             try {
@@ -67,23 +105,23 @@ object PrismBackend {
                     put("password", password)
                 }
 
-                val response = sendPostRequest("$SUPABASE_URL/auth/v1/token?grant_type=password", payload.toString(), null)
+                val response = sendRequest("POST", "$SUPABASE_URL/auth/v1/token?grant_type=password", payload.toString(), null)
 
                 if (response.first == 200) {
                     val resObj = JSONObject(response.second)
                     val token = resObj.optString("access_token")
                     val userId = resObj.optJSONObject("user")?.optString("id") ?: ""
-
                     val fallbackName = email.substringBefore("@")
-                    val username = if (userId.isNotEmpty() && token.isNotEmpty()) {
-                        fetchUsername(userId, token) ?: fallbackName
-                    } else {
-                        fallbackName
-                    }
+                    val username = fetchUsername(userId, token) ?: fallbackName
 
-                    callback.onSuccess(username)
+                    val isVerified = checkUserVerification(userId, token)
+                    if (isVerified) {
+                        callback.onSuccess(username)
+                    } else {
+                        callback.onNeedsCode(userId, username, token)
+                    }
                 } else {
-                    callback.onError("Giriş başarısız (${response.first}): E-posta veya şifre hatalı.")
+                    callback.onError("Giriş başarısız (${response.first}): ${response.second}")
                 }
             } catch (e: Exception) {
                 callback.onError("Bağlantı hatası: ${e.message}")
@@ -91,37 +129,169 @@ object PrismBackend {
         }.start()
     }
 
-    // KAYIT VE PROFİL OLUŞTURMA İŞLEMİ
     fun register(username: String, email: String, password: String, callback: AuthCallback) {
         Thread {
             try {
                 val payload = JSONObject().apply {
-                    put("email", email)
-                    put("password", password)
-                    put("data", JSONObject().apply {
-                        put("display_name", username)
-                        put("full_name", username)
-                    })
+                    put("p_username", username.trim())
+                    put("p_email", email.trim())
+                    put("p_password", password.trim())
                 }
 
-                val response = sendPostRequest("$SUPABASE_URL/auth/v1/signup", payload.toString(), null)
+                val response = sendRequest("POST", "$SUPABASE_URL/rest/v1/rpc/register_prism_user", payload.toString(), null)
 
                 if (response.first == 200) {
                     val resObj = JSONObject(response.second)
-                    val token = resObj.optString("access_token")
-                    val userId = resObj.optJSONObject("user")?.optString("id") ?: ""
-
-                    if (userId.isNotEmpty() && token.isNotEmpty()) {
-                        saveProfileToDatabase(userId, username, email, token)
+                    if (resObj.has("error")) {
+                        callback.onError(resObj.getString("error"))
+                    } else {
+                        val userId = resObj.optString("user_id")
+                        val uname = resObj.optString("username", username)
+                        callback.onNeedsCode(userId, uname, "")
                     }
-                    callback.onSuccess("PrismPortal hesabın oluşturuldu! Şimdi giriş yapabilirsin.")
                 } else {
-                    callback.onError("Kayıt başarısız (${response.first}): Bilgileri kontrol et.")
+                    callback.onError("Kayıt başarısız (${response.first}): ${response.second}")
                 }
             } catch (e: Exception) {
                 callback.onError("Bağlantı hatası: ${e.message}")
             }
         }.start()
+    }
+
+    fun verifyRegisterCode(userId: String, username: String, inputCode: String, token: String, callback: CodeVerifyCallback) {
+        Thread {
+            try {
+                val payload = JSONObject().apply {
+                    put("p_user_id", userId)
+                    put("p_code", inputCode.trim())
+                }
+                val res = sendRequest("POST", "$SUPABASE_URL/rest/v1/rpc/verify_prism_code", payload.toString(), null)
+
+                if (res.first == 200) {
+                    if (res.second.trim() == "true") {
+                        callback.onVerified(username)
+                    } else {
+                        callback.onError("Hatalı RegisterCode! Lütfen yöneticiden aldığın kodu kontrol et.")
+                    }
+                } else {
+                    callback.onError("Doğrulama hatası (${res.first}): ${res.second}")
+                }
+            } catch (e: Exception) {
+                callback.onError("Bağlantı hatası: ${e.message}")
+            }
+        }.start()
+    }
+    fun verifyAdminPassword(adminUsername: String, password: String, callback: SimpleActionCallback) {
+        Thread {
+            try {
+                val payload = JSONObject().apply {
+                    put("p_admin_username", adminUsername)
+                    put("p_password", password)
+                }
+                val res = sendRequest("POST", "$SUPABASE_URL/rest/v1/rpc/verify_admin_password", payload.toString(), null)
+                if (res.first == 200 && res.second.trim() == "true") {
+                    callback.onDone(true, "Admin yetkisi doğrulandı!")
+                } else {
+                    callback.onDone(false, "Hatalı Admin Şifresi! Erişim reddedildi.")
+                }
+            } catch (e: Exception) {
+                callback.onDone(false, "Bağlantı hatası: ${e.message}")
+            }
+        }.start()
+    }
+
+    fun adminFetchCodes(adminUsername: String, adminPassword: String, callback: AdminCodesCallback) {
+        Thread {
+            try {
+                val payload = JSONObject().apply {
+                    put("p_admin_username", adminUsername)
+                    put("p_password", adminPassword)
+                }
+                val res = sendRequest("POST", "$SUPABASE_URL/rest/v1/rpc/admin_get_register_codes", payload.toString(), null)
+                if (res.first == 200) {
+                    val arr = JSONArray(res.second)
+                    val list = mutableListOf<RegisterCodeItem>()
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.getJSONObject(i)
+                        list.add(
+                            RegisterCodeItem(
+                                id = obj.optLong("id"),
+                                username = obj.optString("username"),
+                                email = obj.optString("email"),
+                                code = obj.optString("code"),
+                                isVerified = obj.optBoolean("is_verified", false)
+                            )
+                        )
+                    }
+                    callback.onLoaded(list)
+                } else {
+                    callback.onError("Kodlar alınamadı (${res.first})")
+                }
+            } catch (e: Exception) {
+                callback.onError("Hata: ${e.message}")
+            }
+        }.start()
+    }
+
+    fun adminApproveUser(adminUsername: String, adminPassword: String, codeId: Long, callback: SimpleActionCallback) {
+        Thread {
+            try {
+                val payload = JSONObject().apply {
+                    put("p_admin_username", adminUsername)
+                    put("p_password", adminPassword)
+                    put("p_code_id", codeId)
+                }
+                val res = sendRequest("POST", "$SUPABASE_URL/rest/v1/rpc/admin_approve_user", payload.toString(), null)
+                if (res.first == 200 && res.second.trim() == "true") {
+                    callback.onDone(true, "Kullanıcı onaylandı!")
+                } else {
+                    callback.onDone(false, "Onaylama başarısız.")
+                }
+            } catch (e: Exception) {
+                callback.onDone(false, "Hata: ${e.message}")
+            }
+        }.start()
+    }
+
+    fun adminPublishAnnouncement(adminUsername: String, adminPassword: String, tag: String, title: String, content: String, date: String, callback: SimpleActionCallback) {
+        Thread {
+            try {
+                val payload = JSONObject().apply {
+                    put("p_admin_username", adminUsername)
+                    put("p_password", adminPassword)
+                    put("p_tag", tag)
+                    put("p_title", title)
+                    put("p_content", content)
+                    put("p_date", date)
+                }
+                val res = sendRequest("POST", "$SUPABASE_URL/rest/v1/rpc/admin_add_announcement", payload.toString(), null)
+                if (res.first == 200 && res.second.trim() == "true") {
+                    callback.onDone(true, "Duyuru canlı olarak yayınlandı!")
+                } else {
+                    callback.onDone(false, "Duyuru yayınlanamadı.")
+                }
+            } catch (e: Exception) {
+                callback.onDone(false, "Hata: ${e.message}")
+            }
+        }.start()
+    }
+
+    private fun checkUserVerification(userId: String, token: String): Boolean {
+        return try {
+            val url = URL("$SUPABASE_URL/rest/v1/register_codes?user_id=eq.$userId&select=is_verified")
+            val conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                setRequestProperty("apikey", SUPABASE_ANON_KEY)
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            if (conn.responseCode == 200) {
+                val arr = JSONArray(conn.inputStream.bufferedReader().use { it.readText() })
+                if (arr.length() == 0) true
+                else arr.getJSONObject(0).optBoolean("is_verified", false)
+            } else false
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun fetchUsername(userId: String, token: String): String? {
@@ -132,42 +302,25 @@ object PrismBackend {
                 setRequestProperty("apikey", SUPABASE_ANON_KEY)
                 setRequestProperty("Authorization", "Bearer $token")
             }
-
             if (conn.responseCode == 200) {
-                val body = conn.inputStream.bufferedReader().use { it.readText() }
-                val arr = JSONArray(body)
-                if (arr.length() > 0) {
-                    arr.getJSONObject(0).optString("username").takeIf { it.isNotEmpty() }
-                } else null
+                val arr = JSONArray(conn.inputStream.bufferedReader().use { it.readText() })
+                if (arr.length() > 0) arr.getJSONObject(0).optString("username").takeIf { it.isNotEmpty() } else null
             } else null
-        } catch (_: Exception) {
-            null
-        }
+        } catch (_: Exception) { null }
     }
 
-    private fun saveProfileToDatabase(userId: String, username: String, email: String, token: String) {
-        try {
-            val profile = JSONObject().apply {
-                put("id", userId)
-                put("username", username)
-                put("email", email)
-            }
-            sendPostRequest("$SUPABASE_URL/rest/v1/profiles", profile.toString(), token)
-        } catch (_: Exception) {}
-    }
-
-    private fun sendPostRequest(endpoint: String, jsonBody: String, bearerToken: String?): Pair<Int, String> {
+    private fun sendRequest(method: String, endpoint: String, jsonBody: String, bearerToken: String?): Pair<Int, String> {
         val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
+            requestMethod = method
             setRequestProperty("apikey", SUPABASE_ANON_KEY)
             setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Prefer", "return=minimal")
             if (!bearerToken.isNullOrEmpty()) {
                 setRequestProperty("Authorization", "Bearer $bearerToken")
             }
             doOutput = true
             outputStream.use { it.write(jsonBody.toByteArray(Charsets.UTF_8)) }
         }
-
         val code = conn.responseCode
         val stream = if (code in 200..299) conn.inputStream else conn.errorStream
         val body = stream?.bufferedReader()?.use { it.readText() } ?: ""

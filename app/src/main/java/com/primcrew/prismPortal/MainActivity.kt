@@ -7,14 +7,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import com.prismcrew.prismPortal.core.AppNavigator
+import com.prismcrew.prismPortal.core.service.AnnouncementWorker
 import com.prismcrew.prismPortal.ui.PrismTheme
+import java.util.concurrent.TimeUnit
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // İstersen PrismFiles'daki CrashHandler ve FontLoader'ı da buraya ekleyebilirsin knka:
-        // CrashHandler.install(this)
+
+        // Uygulama kapalıyken bile her 15 dakikada bir duyuruları kontrol eden arka plan servisi
+        scheduleBackgroundAnnouncements()
 
         setContent {
             MaterialTheme(
@@ -29,5 +37,21 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun scheduleBackgroundAnnouncements() {
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+
+        val workRequest = PeriodicWorkRequestBuilder<AnnouncementWorker>(15, TimeUnit.MINUTES)
+            .setConstraints(constraints)
+            .build()
+
+        WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(
+            "PrismPortalBackgroundSync",
+            ExistingPeriodicWorkPolicy.KEEP,
+            workRequest
+        )
     }
 }

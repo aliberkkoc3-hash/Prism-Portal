@@ -1,14 +1,27 @@
 package com.prismcrew.prismPortal.states
 
 enum class Screen {
+    Loading,
     Login,
     Register,
-    Dashboard
+    RegisterCode,
+    Dashboard,
+    AdminPanel
 }
 
 data class AnnouncementItem(
+    val id: Long = 0L,
     val tag: String,
     val title: String,
     val content: String,
-    val date: String
+    val date: String,
+    val seenBy: List<String> = emptyList()
+)
+
+data class RegisterCodeItem(
+    val id: Long,
+    val username: String,
+    val email: String,
+    val code: String,
+    val isVerified: Boolean
 )

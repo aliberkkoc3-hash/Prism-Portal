@@ -28,6 +28,7 @@ fun LoginScreen(
     statusMessage: String?,
     onSwitchMode: () -> Unit,
     onAuthSuccess: (String) -> Unit,
+    onNeedsCode: (String, String, String) -> Unit,
     onError: (String) -> Unit
 ) {
     var username by remember { mutableStateOf("") }
@@ -38,22 +39,19 @@ fun LoginScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(PrismTheme.BgDark)
-            .background(PrismTheme.BgRadialGlow)
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = PrismTheme.CardDark),
+            colors = CardDefaults.cardColors(containerColor = PrismTheme.CardDark.copy(alpha = 0.92f)),
             border = BorderStroke(1.dp, PrismTheme.CardBorderGradient)
         ) {
             Column(
                 modifier = Modifier.padding(28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Üst Prizma İkonu
                 Box(
                     modifier = Modifier
                         .size(58.dp)
@@ -71,7 +69,6 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Gradyanlı PrismPortal Başlığı
                 Text(
                     text = "Prism Portal",
                     style = TextStyle(
@@ -85,7 +82,7 @@ fun LoginScreen(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = if (isLogin) "Prism Crew, Prism Engine ve Prism Net dünyasına giriş yap" else "Tek hesapla tüm Prism ekosistemine katıl",
+                    text = if (isLogin) "Crew, Engine ve Net dünyasına giriş yap" else "Tek hesapla tüm Prism ekosistemine katıl",
                     fontSize = 13.sp,
                     color = PrismTheme.TextMuted
                 )
@@ -127,8 +124,7 @@ fun LoginScreen(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
-
-                if (statusMessage != null) {
+                                if (statusMessage != null) {
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
                         text = statusMessage,
@@ -139,7 +135,6 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(22.dp))
 
-                // Gradyanlı Ana Buton
                 Button(
                     onClick = {
                         if (email.isBlank() || password.isBlank() || (!isLogin && username.isBlank())) {
@@ -153,6 +148,10 @@ fun LoginScreen(
                                     isLoading = false
                                     onAuthSuccess(message)
                                 }
+                                override fun onNeedsCode(userId: String, username: String, token: String) {
+                                    isLoading = false
+                                    onNeedsCode(userId, username, token)
+                                }
                                 override fun onError(error: String) {
                                     isLoading = false
                                     onError(error)
@@ -163,6 +162,10 @@ fun LoginScreen(
                                 override fun onSuccess(message: String) {
                                     isLoading = false
                                     onAuthSuccess(message)
+                                }
+                                override fun onNeedsCode(userId: String, username: String, token: String) {
+                                    isLoading = false
+                                    onNeedsCode(userId, username, token)
                                 }
                                 override fun onError(error: String) {
                                     isLoading = false
@@ -189,7 +192,7 @@ fun LoginScreen(
                             CircularProgressIndicator(modifier = Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
                         } else {
                             Text(
-                                text = if (isLogin) "Prism Portal ile Giriş Yap" else "Prism Portal Hesabı Oluştur",
+                                text = if (isLogin) "PrismPortal ile Giriş Yap" else "PrismPortal Hesabı Oluştur",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
                                 color = Color.White
