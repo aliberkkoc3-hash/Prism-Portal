@@ -132,6 +132,9 @@ fun AppNavigator() {
             Screen.Dashboard -> DashboardScreen(
                 userId = userId,
                 userEmail = username,
+                onUsernameSynced = { newName ->
+                    username = newName
+                },
                 onOpenProfile = {
                     currentScreen = Screen.Profile
                 },

@@ -2,6 +2,11 @@ package com.prismcrew.prismPortal.core.service
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileOutputStream
@@ -16,6 +21,18 @@ object OtaUpdateHelper {
         onProgress: (Int) -> Unit,
         onError: (String) -> Unit
     ) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !context.packageManager.canRequestPackageInstalls()
+        ) {
+            val permIntent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:${context.packageName}")
+            ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+            context.startActivity(permIntent)
+            onError("Lütfen açılan ekrandan 'Bu kaynaktan izin ver' seçeneğini açıp tekrar 'Şimdi Güncelle'ye bas!")
+            return
+        }
+
         Thread {
             try {
                 val url = URL(apkUrl)
@@ -45,7 +62,7 @@ object OtaUpdateHelper {
                             downloaded += read
                             if (totalBytes > 0) {
                                 val pct = ((downloaded * 100) / totalBytes).toInt()
-                                onProgress(pct)
+                                Handler(Looper.getMainLooper()).post { onProgress(pct) }
                             }
                         }
                     }
@@ -57,11 +74,13 @@ object OtaUpdateHelper {
                     outFile
                 )
 
-                val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(apkUri, "application/vnd.android.package-archive")
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                Handler(Looper.getMainLooper()).post {
+                    val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(apkUri, "application/vnd.android.package-archive")
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(installIntent)
                 }
-                context.startActivity(installIntent)
             } catch (e: Exception) {
                 onError("Güncelleme hatası: ${e.message}")
             }

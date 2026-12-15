@@ -1,5 +1,6 @@
 package com.prismcrew.prismPortal.core.service
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import com.prismcrew.prismPortal.MainActivity
 import com.prismcrew.prismPortal.backend.PrismBackend
@@ -91,7 +93,7 @@ class PrismLiveService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 liveChannelId,
-                "Prism Portal Canlı Bağlantı",
+                "PrismPortal Canlı Bağlantı",
                 NotificationManager.IMPORTANCE_MIN
             ).apply {
                 description = "Uygulama kapalıyken anlık duyuruları dinler"
@@ -113,12 +115,29 @@ class PrismLiveService : Service() {
 
         return NotificationCompat.Builder(this, liveChannelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Prism Portal Canlı Bağlantı Aktif")
+            .setContentTitle("PrismPortal Canlı Bağlantı Aktif")
             .setContentText("Anlık duyurular dinleniyor")
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setOngoing(true)
             .setContentIntent(pendingIntent)
             .build()
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val restartIntent = Intent(applicationContext, PrismLiveService::class.java)
+        val pendingIntent = PendingIntent.getService(
+            applicationContext,
+            1,
+            restartIntent,
+            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarmManager.set(
+            AlarmManager.ELAPSED_REALTIME,
+            SystemClock.elapsedRealtime() + 1500L,
+            pendingIntent
+        )
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
