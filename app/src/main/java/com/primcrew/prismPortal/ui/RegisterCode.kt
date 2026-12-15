@@ -25,7 +25,7 @@ fun RegisterCodeScreen(
     userId: String,
     username: String,
     token: String,
-    onVerifiedSuccess: (String) -> Unit,
+    onVerifiedSuccess: (String, String) -> Unit,
     onBackToLogin: () -> Unit
 ) {
     var codeInput by remember { mutableStateOf("") }
@@ -66,7 +66,7 @@ fun RegisterCodeScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 Text(
-                    text = "KAYIT KODU",
+                    text = "KAYIT KODUN NEDİR?",
                     style = TextStyle(
                         brush = PrismTheme.PrismGradient,
                         fontSize = 26.sp,
@@ -90,7 +90,7 @@ fun RegisterCodeScreen(
                 OutlinedTextField(
                     value = codeInput,
                     onValueChange = { if (it.length <= 6) codeInput = it },
-                    label = { Text("6 Haneli Kayıt Kodun") },
+                    label = { Text("6 Haneli Kayıt Kodun ") },
                     leadingIcon = { Icon(Icons.Default.Key, contentDescription = null, tint = PrismTheme.AccentCyan) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
@@ -122,9 +122,9 @@ fun RegisterCodeScreen(
                             inputCode = codeInput,
                             token = token,
                             callback = object : PrismBackend.CodeVerifyCallback {
-                                override fun onVerified(verifiedUsername: String) {
+                                override fun onVerified(verifiedUserId: String, verifiedUsername: String) {
                                     isLoading = false
-                                    onVerifiedSuccess(verifiedUsername)
+                                    onVerifiedSuccess(verifiedUserId, verifiedUsername)
                                 }
                                 override fun onError(error: String) {
                                     isLoading = false

@@ -27,7 +27,7 @@ fun LoginScreen(
     isLogin: Boolean,
     statusMessage: String?,
     onSwitchMode: () -> Unit,
-    onAuthSuccess: (String) -> Unit,
+    onAuthSuccess: (String, String) -> Unit,
     onNeedsCode: (String, String, String) -> Unit,
     onError: (String) -> Unit
 ) {
@@ -82,7 +82,7 @@ fun LoginScreen(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = if (isLogin) "Crew, Engine ve Net dünyasına giriş yap" else "Tek hesapla tüm Prism ekosistemine katıl",
+                    text = if (isLogin) "Prism Crew, Prism Engine ve Prism Net dünyasına giriş yap" else "Tek hesapla tüm Prism ekosistemine katıl",
                     fontSize = 13.sp,
                     color = PrismTheme.TextMuted
                 )
@@ -124,7 +124,7 @@ fun LoginScreen(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
-                                if (statusMessage != null) {
+                if (statusMessage != null) {
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
                         text = statusMessage,
@@ -144,9 +144,9 @@ fun LoginScreen(
                         isLoading = true
                         if (isLogin) {
                             PrismBackend.login(email.trim(), password.trim(), object : PrismBackend.AuthCallback {
-                                override fun onSuccess(message: String) {
+                                override fun onSuccess(userId: String, username: String) {
                                     isLoading = false
-                                    onAuthSuccess(message)
+                                    onAuthSuccess(userId, username)
                                 }
                                 override fun onNeedsCode(userId: String, username: String, token: String) {
                                     isLoading = false
@@ -159,9 +159,9 @@ fun LoginScreen(
                             })
                         } else {
                             PrismBackend.register(username.trim(), email.trim(), password.trim(), object : PrismBackend.AuthCallback {
-                                override fun onSuccess(message: String) {
+                                override fun onSuccess(userId: String, username: String) {
                                     isLoading = false
-                                    onAuthSuccess(message)
+                                    onAuthSuccess(userId, username)
                                 }
                                 override fun onNeedsCode(userId: String, username: String, token: String) {
                                     isLoading = false

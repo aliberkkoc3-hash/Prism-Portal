@@ -12,14 +12,17 @@ object PrismBackend {
     private const val SUPABASE_URL = "https://rphdvzroscxlmmdzureh.supabase.co"
     private const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwaGR2enJvc2N4bG1tZHp1cmVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyODI2MDUsImV4cCI6MjExMjg1ODYwNX0.Y9sEIbA32qvBIxKypWFl9jUJOfQmnQ0oGRW4USRG_Ic"
 
+    // SENİN ÖMÜR BOYU DEĞİŞMEYECEK BENZERSİZ ADMIN UID KODUN
+    const val ADMIN_UID = "8528f9c2-53fa-4c0a-aac9-a04a5289a14b"
+
     interface AuthCallback {
-        fun onSuccess(username: String)
+        fun onSuccess(userId: String, username: String)
         fun onNeedsCode(userId: String, username: String, token: String)
         fun onError(error: String)
     }
 
     interface CodeVerifyCallback {
-        fun onVerified(username: String)
+        fun onVerified(userId: String, username: String)
         fun onError(error: String)
     }
 
@@ -120,7 +123,7 @@ object PrismBackend {
 
                     val isVerified = checkUserVerification(userId, token)
                     if (isVerified) {
-                        callback.onSuccess(username)
+                        callback.onSuccess(userId, username)
                     } else {
                         callback.onNeedsCode(userId, username, token)
                     }
@@ -173,7 +176,7 @@ object PrismBackend {
 
                 if (res.first == 200) {
                     if (res.second.trim() == "true") {
-                        callback.onVerified(username)
+                        callback.onVerified(userId, username)
                     } else {
                         callback.onError("Hatalı RegisterCode! Lütfen yöneticiden aldığın kodu kontrol et.")
                     }
@@ -227,18 +230,18 @@ object PrismBackend {
         }.start()
     }
 
-    fun verifyAdminPassword(adminUsername: String, password: String, callback: SimpleActionCallback) {
+    fun verifyAdminPassword(adminUid: String, password: String, callback: SimpleActionCallback) {
         Thread {
             try {
                 val payload = JSONObject().apply {
-                    put("p_admin_username", adminUsername)
+                    put("p_admin_uid", adminUid)
                     put("p_password", password)
                 }
                 val res = sendRequest("POST", "$SUPABASE_URL/rest/v1/rpc/verify_admin_password", payload.toString(), null)
                 if (res.first == 200 && res.second.trim() == "true") {
                     callback.onDone(true, "Admin yetkisi doğrulandı!")
                 } else {
-                    callback.onDone(false, "Hatalı Admin Şifresi! Erişim reddedildi.")
+                    callback.onDone(false, "Hatalı Admin Şifresi veya Yetkisiz UID!")
                 }
             } catch (e: Exception) {
                 callback.onDone(false, "Bağlantı hatası: ${e.message}")
@@ -246,11 +249,11 @@ object PrismBackend {
         }.start()
     }
 
-    fun adminFetchCodes(adminUsername: String, adminPassword: String, callback: AdminCodesCallback) {
+    fun adminFetchCodes(adminUid: String, adminPassword: String, callback: AdminCodesCallback) {
         Thread {
             try {
                 val payload = JSONObject().apply {
-                    put("p_admin_username", adminUsername)
+                    put("p_admin_uid", adminUid)
                     put("p_password", adminPassword)
                 }
                 val res = sendRequest("POST", "$SUPABASE_URL/rest/v1/rpc/admin_get_register_codes", payload.toString(), null)
@@ -279,11 +282,11 @@ object PrismBackend {
         }.start()
     }
 
-    fun adminApproveUser(adminUsername: String, adminPassword: String, codeId: Long, callback: SimpleActionCallback) {
+    fun adminApproveUser(adminUid: String, adminPassword: String, codeId: Long, callback: SimpleActionCallback) {
         Thread {
             try {
                 val payload = JSONObject().apply {
-                    put("p_admin_username", adminUsername)
+                    put("p_admin_uid", adminUid)
                     put("p_password", adminPassword)
                     put("p_code_id", codeId)
                 }
@@ -299,11 +302,11 @@ object PrismBackend {
         }.start()
     }
 
-    fun adminPublishAnnouncement(adminUsername: String, adminPassword: String, tag: String, title: String, content: String, date: String, callback: SimpleActionCallback) {
+    fun adminPublishAnnouncement(adminUid: String, adminPassword: String, tag: String, title: String, content: String, date: String, callback: SimpleActionCallback) {
         Thread {
             try {
                 val payload = JSONObject().apply {
-                    put("p_admin_username", adminUsername)
+                    put("p_admin_uid", adminUid)
                     put("p_password", adminPassword)
                     put("p_tag", tag)
                     put("p_title", title)

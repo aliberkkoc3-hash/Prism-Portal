@@ -24,6 +24,7 @@ fun AppNavigator() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("PrismPortalPrefs", Context.MODE_PRIVATE) }
 
+    val savedUid = remember { prefs.getString("saved_uid", "") ?: "" }
     val savedUsername = remember { prefs.getString("saved_username", "") ?: "" }
     var isGridEnabled by remember { mutableStateOf(prefs.getBoolean("grid_enabled", true)) }
 
@@ -33,6 +34,7 @@ fun AppNavigator() {
     }
     var loadingText by remember { mutableStateOf("Prism Portal başlatılıyor...") }
 
+    var userId by remember { mutableStateOf(savedUid) }
     var username by remember { mutableStateOf(savedUsername) }
     var pendingUserId by remember { mutableStateOf("") }
     var pendingToken by remember { mutableStateOf("") }
@@ -67,10 +69,14 @@ fun AppNavigator() {
                     statusMessage = null
                     currentScreen = Screen.Register
                 },
-                onAuthSuccess = { loggedUsername ->
+                onAuthSuccess = { loggedUid, loggedUsername ->
                     statusMessage = null
+                    userId = loggedUid
                     username = loggedUsername
-                    prefs.edit().putString("saved_username", loggedUsername).apply()
+                    prefs.edit()
+                        .putString("saved_uid", loggedUid)
+                        .putString("saved_username", loggedUsername)
+                        .apply()
                     SystemAccountHelper.addSystemAccount(context, loggedUsername)
                     navigateWithLoading(Screen.Dashboard, "Hoş geldin @$loggedUsername, panel hazırlanıyor...")
                 },
@@ -90,7 +96,7 @@ fun AppNavigator() {
                     statusMessage = null
                     currentScreen = Screen.Login
                 },
-                onAuthSuccess = { msg ->
+                onAuthSuccess = { _, msg ->
                     statusMessage = msg
                     currentScreen = Screen.Login
                 },
@@ -107,9 +113,13 @@ fun AppNavigator() {
                 userId = pendingUserId,
                 username = username,
                 token = pendingToken,
-                onVerifiedSuccess = { verifiedUsername ->
+                onVerifiedSuccess = { verifiedUid, verifiedUsername ->
+                    userId = verifiedUid
                     username = verifiedUsername
-                    prefs.edit().putString("saved_username", verifiedUsername).apply()
+                    prefs.edit()
+                        .putString("saved_uid", verifiedUid)
+                        .putString("saved_username", verifiedUsername)
+                        .apply()
                     SystemAccountHelper.addSystemAccount(context, verifiedUsername)
                     navigateWithLoading(Screen.Dashboard, "Kod onaylandı! Prism ekosistemine giriş yapılıyor...")
                 },
@@ -119,6 +129,7 @@ fun AppNavigator() {
             )
 
             Screen.Dashboard -> DashboardScreen(
+                userId = userId,
                 userEmail = username,
                 onOpenProfile = {
                     currentScreen = Screen.Profile
@@ -127,8 +138,9 @@ fun AppNavigator() {
                     currentScreen = Screen.AdminPanel
                 },
                 onLogout = {
-                    prefs.edit().remove("saved_username").apply()
+                    prefs.edit().remove("saved_uid").remove("saved_username").apply()
                     SystemAccountHelper.removeSystemAccount(context)
+                    userId = ""
                     username = ""
                     navigateWithLoading(Screen.Login, "Güvenli çıkış yapılıyor...")
                 }
@@ -146,15 +158,16 @@ fun AppNavigator() {
                     currentScreen = Screen.Dashboard
                 },
                 onLogout = {
-                    prefs.edit().remove("saved_username").apply()
+                    prefs.edit().remove("saved_uid").remove("saved_username").apply()
                     SystemAccountHelper.removeSystemAccount(context)
+                    userId = ""
                     username = ""
                     navigateWithLoading(Screen.Login, "Güvenli çıkış yapılıyor...")
                 }
             )
 
             Screen.AdminPanel -> AdminPanelScreen(
-                adminUsername = username,
+                adminUid = userId,
                 onBack = {
                     currentScreen = Screen.Dashboard
                 }

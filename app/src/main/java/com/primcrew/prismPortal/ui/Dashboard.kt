@@ -37,6 +37,7 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun DashboardScreen(
+    userId: String,
     userEmail: String,
     onOpenProfile: () -> Unit,
     onOpenAdmin: () -> Unit,
@@ -46,7 +47,8 @@ fun DashboardScreen(
     val prefs = remember { context.getSharedPreferences("PrismPortalPrefs", Context.MODE_PRIVATE) }
 
     val username = userEmail
-    val isAdmin = username.equals("JRBFAli", ignoreCase = true)
+    // ÖMÜR BOYU DEĞİŞMEYEN BENZERSİZ UID KONTROLÜ
+    val isAdmin = userId == PrismBackend.ADMIN_UID
 
     var announcements by remember { mutableStateOf<List<AnnouncementItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
@@ -114,7 +116,7 @@ fun DashboardScreen(
             loadAnnouncements(silent = true)
         }
     }
-        Column(
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(20.dp)
@@ -135,7 +137,6 @@ fun DashboardScreen(
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // PROFİL VE AYARLAR İKONU (Admin ikonunun solunda)
                 IconButton(onClick = onOpenProfile) {
                     Icon(
                         imageVector = Icons.Default.AccountCircle,

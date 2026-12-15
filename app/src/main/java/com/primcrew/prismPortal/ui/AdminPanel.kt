@@ -34,7 +34,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun AdminPanelScreen(adminUsername: String, onBack: () -> Unit) {
+fun AdminPanelScreen(adminUid: String, onBack: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
 
@@ -54,7 +54,7 @@ fun AdminPanelScreen(adminUsername: String, onBack: () -> Unit) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = PrismTheme.CardDark),
+                colors = CardDefaults.cardColors(containerColor = PrismTheme.CardDark.copy(alpha = 0.92f)),
                 border = BorderStroke(1.dp, PrismTheme.CardBorderGradient)
             ) {
                 Column(
@@ -102,7 +102,7 @@ fun AdminPanelScreen(adminUsername: String, onBack: () -> Unit) {
                     OutlinedTextField(
                         value = passwordInput,
                         onValueChange = { passwordInput = it },
-                        label = { Text("Admin Şifresi") },
+                        label = { Text("Gizli Admin Şifresi") },
                         leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = PrismTheme.AccentPink) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
@@ -125,7 +125,7 @@ fun AdminPanelScreen(adminUsername: String, onBack: () -> Unit) {
                             }
                             isVerifying = true
                             authError = null
-                            PrismBackend.verifyAdminPassword(adminUsername, passwordInput, object : PrismBackend.SimpleActionCallback {
+                            PrismBackend.verifyAdminPassword(adminUid, passwordInput, object : PrismBackend.SimpleActionCallback {
                                 override fun onDone(success: Boolean, message: String) {
                                     isVerifying = false
                                     if (success) {
@@ -162,7 +162,7 @@ fun AdminPanelScreen(adminUsername: String, onBack: () -> Unit) {
                     Spacer(modifier = Modifier.height(12.dp))
 
                     TextButton(onClick = onBack) {
-                        Text("Şifrem Yok Panele Geri Dön :D", color = PrismTheme.TextMuted, fontSize = 12.sp)
+                        Text("Kodum Yok Panele Geri Dön :D", color = PrismTheme.TextMuted, fontSize = 12.sp)
                     }
                 }
             }
@@ -175,7 +175,7 @@ fun AdminPanelScreen(adminUsername: String, onBack: () -> Unit) {
 
     fun loadCodes() {
         isLoading = true
-        PrismBackend.adminFetchCodes(adminUsername, verifiedPassword, object : PrismBackend.AdminCodesCallback {
+        PrismBackend.adminFetchCodes(adminUid, verifiedPassword, object : PrismBackend.AdminCodesCallback {
             override fun onLoaded(list: List<RegisterCodeItem>) {
                 codeList = list
                 isLoading = false
@@ -270,7 +270,7 @@ fun AdminPanelScreen(adminUsername: String, onBack: () -> Unit) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = PrismTheme.CardDark),
+                            colors = CardDefaults.cardColors(containerColor = PrismTheme.CardDark.copy(alpha = 0.92f)),
                             border = BorderStroke(
                                 1.dp,
                                 if (item.isVerified) PrismTheme.AccentGreen.copy(alpha = 0.4f)
@@ -334,7 +334,7 @@ fun AdminPanelScreen(adminUsername: String, onBack: () -> Unit) {
                                         if (!item.isVerified) {
                                             Button(
                                                 onClick = {
-                                                    PrismBackend.adminApproveUser(adminUsername, verifiedPassword, item.id, object : PrismBackend.SimpleActionCallback {
+                                                    PrismBackend.adminApproveUser(adminUid, verifiedPassword, item.id, object : PrismBackend.SimpleActionCallback {
                                                         override fun onDone(success: Boolean, message: String) {
                                                             showSafeToast(context, message)
                                                             if (success) loadCodes()
@@ -369,7 +369,7 @@ fun AdminPanelScreen(adminUsername: String, onBack: () -> Unit) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = PrismTheme.CardDark),
+                colors = CardDefaults.cardColors(containerColor = PrismTheme.CardDark.copy(alpha = 0.92f)),
                 border = BorderStroke(1.dp, PrismTheme.CardBorderGradient)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -429,7 +429,7 @@ fun AdminPanelScreen(adminUsername: String, onBack: () -> Unit) {
                             }
                             isSending = true
                             PrismBackend.adminPublishAnnouncement(
-                                adminUsername = adminUsername,
+                                adminUid = adminUid,
                                 adminPassword = verifiedPassword,
                                 tag = tagInput.ifBlank { "DUYURU" },
                                 title = titleInput,
