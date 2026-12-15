@@ -6,7 +6,8 @@ enum class Screen {
     Register,
     RegisterCode,
     Dashboard,
-    AdminPanel
+    AdminPanel,
+    Profile
 }
 
 data class AnnouncementItem(

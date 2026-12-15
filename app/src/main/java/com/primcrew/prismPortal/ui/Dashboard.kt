@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Logout
@@ -37,6 +38,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun DashboardScreen(
     userEmail: String,
+    onOpenProfile: () -> Unit,
     onOpenAdmin: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -65,9 +67,11 @@ fun DashboardScreen(
                 if (list.isNotEmpty()) {
                     val newest = list.first()
                     val lastSeenTitle = prefs.getString("last_seen_announcement", "") ?: ""
+                    val isNotifEnabled = prefs.getBoolean("notif_enabled", true)
+
                     if (lastSeenTitle != newest.title) {
                         prefs.edit().putString("last_seen_announcement", newest.title).apply()
-                        if (lastSeenTitle.isNotEmpty()) {
+                        if (lastSeenTitle.isNotEmpty() && isNotifEnabled) {
                             NotificationHelper.showAnnouncementNotification(
                                 context = context,
                                 tag = newest.tag,
@@ -110,7 +114,7 @@ fun DashboardScreen(
             loadAnnouncements(silent = true)
         }
     }
-    Column(
+        Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(20.dp)
@@ -131,6 +135,15 @@ fun DashboardScreen(
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
+                // PROFİL VE AYARLAR İKONU (Admin ikonunun solunda)
+                IconButton(onClick = onOpenProfile) {
+                    Icon(
+                        imageVector = Icons.Default.AccountCircle,
+                        contentDescription = "Profil ve Ayarlar",
+                        tint = PrismTheme.PrimaryPurple
+                    )
+                }
+
                 if (isAdmin) {
                     IconButton(onClick = onOpenAdmin) {
                         Icon(

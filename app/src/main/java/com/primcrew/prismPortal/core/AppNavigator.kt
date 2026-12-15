@@ -1,7 +1,12 @@
 package com.prismcrew.prismPortal.core
 
 import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.prismcrew.prismPortal.core.service.SystemAccountHelper
 import com.prismcrew.prismPortal.states.Screen
@@ -10,6 +15,7 @@ import com.prismcrew.prismPortal.ui.DashboardScreen
 import com.prismcrew.prismPortal.ui.LoadingScreen
 import com.prismcrew.prismPortal.ui.LoginScreen
 import com.prismcrew.prismPortal.ui.PrismGridBackground
+import com.prismcrew.prismPortal.ui.ProfileScreen
 import com.prismcrew.prismPortal.ui.RegisterCodeScreen
 import kotlinx.coroutines.delay
 
@@ -19,6 +25,7 @@ fun AppNavigator() {
     val prefs = remember { context.getSharedPreferences("PrismPortalPrefs", Context.MODE_PRIVATE) }
 
     val savedUsername = remember { prefs.getString("saved_username", "") ?: "" }
+    var isGridEnabled by remember { mutableStateOf(prefs.getBoolean("grid_enabled", true)) }
 
     var currentScreen by remember { mutableStateOf(Screen.Loading) }
     var targetScreen by remember {
@@ -49,7 +56,7 @@ fun AppNavigator() {
         targetScreen = destination
         currentScreen = Screen.Loading
     }
-        PrismGridBackground {
+        val content: @Composable () -> Unit = {
         when (currentScreen) {
             Screen.Loading -> LoadingScreen(message = loadingText)
 
@@ -113,8 +120,30 @@ fun AppNavigator() {
 
             Screen.Dashboard -> DashboardScreen(
                 userEmail = username,
+                onOpenProfile = {
+                    currentScreen = Screen.Profile
+                },
                 onOpenAdmin = {
                     currentScreen = Screen.AdminPanel
+                },
+                onLogout = {
+                    prefs.edit().remove("saved_username").apply()
+                    SystemAccountHelper.removeSystemAccount(context)
+                    username = ""
+                    navigateWithLoading(Screen.Login, "Güvenli çıkış yapılıyor...")
+                }
+            )
+
+            Screen.Profile -> ProfileScreen(
+                currentUsername = username,
+                onUsernameUpdated = { updatedName ->
+                    username = updatedName
+                },
+                onGridToggle = { enabled ->
+                    isGridEnabled = enabled
+                },
+                onBack = {
+                    currentScreen = Screen.Dashboard
                 },
                 onLogout = {
                     prefs.edit().remove("saved_username").apply()
@@ -131,5 +160,11 @@ fun AppNavigator() {
                 }
             )
         }
+    }
+
+    if (isGridEnabled) {
+        PrismGridBackground { content() }
+    } else {
+        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF080A14))) { content() }
     }
 }

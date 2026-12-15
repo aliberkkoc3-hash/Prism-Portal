@@ -36,6 +36,10 @@ object PrismBackend {
     interface SimpleActionCallback {
         fun onDone(success: Boolean, message: String)
     }
+
+    interface ProfileDataCallback {
+        fun onLoaded(bio: String, avatarBase64: String)
+    }
         fun fetchAnnouncements(callback: AnnouncementsCallback) {
         Thread {
             try {
@@ -181,6 +185,48 @@ object PrismBackend {
             }
         }.start()
     }
+    fun fetchUserProfile(username: String, callback: ProfileDataCallback) {
+        Thread {
+            try {
+                val payload = JSONObject().apply { put("p_username", username.trim()) }
+                val res = sendRequest("POST", "$SUPABASE_URL/rest/v1/rpc/get_prism_profile", payload.toString(), null)
+                if (res.first == 200) {
+                    val obj = JSONObject(res.second)
+                    val bio = obj.optString("bio", "Prism Crew ekosistemi üyesi.")
+                    val avatar = obj.optString("avatar_base64", "")
+                    callback.onLoaded(bio, avatar)
+                }
+            } catch (_: Exception) {}
+        }.start()
+    }
+
+    fun updateUserProfile(
+        oldUsername: String,
+        newUsername: String,
+        bio: String,
+        avatarBase64: String,
+        callback: SimpleActionCallback
+    ) {
+        Thread {
+            try {
+                val payload = JSONObject().apply {
+                    put("p_old_username", oldUsername.trim())
+                    put("p_new_username", newUsername.trim())
+                    put("p_bio", bio.trim())
+                    put("p_avatar_base64", avatarBase64)
+                }
+                val res = sendRequest("POST", "$SUPABASE_URL/rest/v1/rpc/update_prism_profile", payload.toString(), null)
+                if (res.first == 200 && res.second.trim() == "true") {
+                    callback.onDone(true, "Profilin başarıyla güncellendi!")
+                } else {
+                    callback.onDone(false, "Güncellenemedi (Kullanıcı adı en az 3 karakter olmalı).")
+                }
+            } catch (e: Exception) {
+                callback.onDone(false, "Bağlantı hatası: ${e.message}")
+            }
+        }.start()
+    }
+
     fun verifyAdminPassword(adminUsername: String, password: String, callback: SimpleActionCallback) {
         Thread {
             try {
