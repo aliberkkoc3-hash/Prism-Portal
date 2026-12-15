@@ -4,7 +4,10 @@ import android.Manifest
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Base64
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -23,6 +26,7 @@ import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -41,7 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.prismcrew.prismPortal.backend.PrismBackend
 import com.prismcrew.prismPortal.core.service.NotificationHelper
+import com.prismcrew.prismPortal.core.service.OtaUpdateHelper
 import com.prismcrew.prismPortal.states.AnnouncementItem
+import com.prismcrew.prismPortal.states.AppReleaseInfo
 import kotlinx.coroutines.delay
 
 @Composable
@@ -58,6 +64,7 @@ fun DashboardScreen(
 
     val username = userEmail
     val isAdmin = userId == PrismBackend.ADMIN_UID
+    val currentAppVersion = "1.6.0"
 
     var avatarBase64 by remember { mutableStateOf(prefs.getString("saved_avatar", "") ?: "") }
     val avatarBitmap = remember(avatarBase64) {
@@ -68,6 +75,10 @@ fun DashboardScreen(
         } catch (_: Exception) { null }
     }
 
+    var availableUpdate by remember { mutableStateOf<AppReleaseInfo?>(null) }
+    var isDownloadingUpdate by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableIntStateOf(0) }
+
     var announcements by remember { mutableStateOf<List<AnnouncementItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -76,7 +87,6 @@ fun DashboardScreen(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { }
     )
-
     fun loadAnnouncements(silent: Boolean = false) {
         if (!silent) {
             isLoading = true
@@ -124,6 +134,17 @@ fun DashboardScreen(
     }
 
     LaunchedEffect(Unit) {
+        PrismBackend.checkLatestRelease(object : PrismBackend.ReleaseCheckCallback {
+            override fun onResult(release: AppReleaseInfo?) {
+                if (release != null &&
+                    release.apkUrl.isNotBlank() &&
+                    release.versionName.trim() != currentAppVersion
+                ) {
+                    availableUpdate = release
+                }
+            }
+        })
+
         PrismBackend.fetchUserProfile(username, object : PrismBackend.ProfileDataCallback {
             override fun onLoaded(bio: String, remoteAvatar: String) {
                 if (remoteAvatar.isNotEmpty()) {
@@ -142,6 +163,85 @@ fun DashboardScreen(
             delay(20_000L)
             loadAnnouncements(silent = true)
         }
+    }
+    if (availableUpdate != null) {
+        val updateInfo = availableUpdate!!
+        AlertDialog(
+            onDismissRequest = { if (!isDownloadingUpdate) availableUpdate = null },
+            containerColor = PrismTheme.CardDark,
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.SystemUpdate,
+                    contentDescription = "Güncelleme",
+                    tint = PrismTheme.AccentCyan,
+                    modifier = Modifier.size(36.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = "Yeni Güncelleme: v${updateInfo.versionName}",
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White
+                )
+            },
+            text = {
+                Column {
+                    Text(
+                        text = updateInfo.releaseNotes.ifBlank { "Yeni özellikler ve performans iyileştirmeleri hazır!" },
+                        fontSize = 13.sp,
+                        color = PrismTheme.TextMuted
+                    )
+                    if (isDownloadingUpdate) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        LinearProgressIndicator(
+                            progress = { downloadProgress / 100f },
+                            color = PrismTheme.AccentCyan,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "İndiriliyor: %$downloadProgress",
+                            fontSize = 12.sp,
+                            color = PrismTheme.AccentCyan
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !isDownloadingUpdate,
+                    onClick = {
+                        isDownloadingUpdate = true
+                        downloadProgress = 0
+                        OtaUpdateHelper.downloadAndInstallApk(
+                            context = context,
+                            apkUrl = updateInfo.apkUrl,
+                            onProgress = { pct -> downloadProgress = pct },
+                            onError = { err ->
+                                isDownloadingUpdate = false
+                                Handler(Looper.getMainLooper()).post {
+                                    Toast.makeText(context, err, Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        )
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = PrismTheme.ButtonPurple)
+                ) {
+                    Text(
+                        text = if (isDownloadingUpdate) "Yükleniyor..." else "Şimdi Güncelle",
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+            },
+            dismissButton = {
+                if (!isDownloadingUpdate) {
+                    TextButton(onClick = { availableUpdate = null }) {
+                        Text("Daha Sonra", color = PrismTheme.TextMuted)
+                    }
+                }
+            }
+        )
     }
     Column(
         modifier = Modifier
@@ -164,7 +264,6 @@ fun DashboardScreen(
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // YUVARLAK PROFİL FOTOĞRAFI AVATARI
                 Box(
                     modifier = Modifier
                         .size(34.dp)
@@ -193,7 +292,6 @@ fun DashboardScreen(
 
                 Spacer(modifier = Modifier.width(4.dp))
 
-                // PRISM DM (MESAJLAŞMA - YAKINDA) BUTONU
                 IconButton(onClick = onOpenMessages) {
                     Icon(
                         imageVector = Icons.Default.ChatBubbleOutline,

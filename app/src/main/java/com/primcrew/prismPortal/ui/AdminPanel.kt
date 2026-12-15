@@ -171,7 +171,7 @@ fun AdminPanelScreen(adminUid: String, onBack: () -> Unit) {
         }
         return
     }
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableIntStateOf(0) } // 0: Kodlar, 1: Duyuru, 2: Hatalar, 3: OTA
     var codeList by remember { mutableStateOf<List<RegisterCodeItem>>(emptyList()) }
     var crashList by remember { mutableStateOf<List<CrashReportItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
@@ -215,7 +215,7 @@ fun AdminPanelScreen(adminUid: String, onBack: () -> Unit) {
                     Icon(Icons.Default.ArrowBack, contentDescription = "Geri", tint = Color.White)
                 }
                 Text(
-                    text = "Kontrol Merkezi",
+                    text = "Admin Kontrol Merkezi",
                     style = TextStyle(
                         brush = PrismTheme.PrismGradient,
                         fontSize = 19.sp,
@@ -233,48 +233,59 @@ fun AdminPanelScreen(adminUid: String, onBack: () -> Unit) {
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Button(
                 onClick = { selectedTab = 0 },
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (selectedTab == 0) PrismTheme.ButtonPurple else PrismTheme.CardDark
                 )
             ) {
-                Icon(Icons.Default.Key, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Kodlar", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("Kodlar", fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
 
             Button(
                 onClick = { selectedTab = 1 },
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (selectedTab == 1) PrismTheme.ButtonPurple else PrismTheme.CardDark
                 )
             ) {
-                Icon(Icons.Default.Campaign, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Duyuru", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("Duyuru", fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
 
             Button(
                 onClick = { selectedTab = 2 },
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (selectedTab == 2) PrismTheme.AccentPink else PrismTheme.CardDark
                 )
             ) {
-                Icon(Icons.Default.BugReport, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Hatalar (${crashList.size})", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("Hata (${crashList.size})", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+
+            Button(
+                onClick = { selectedTab = 3 },
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (selectedTab == 3) PrismTheme.AccentCyan else PrismTheme.CardDark
+                )
+            ) {
+                Text(
+                    "OTA",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (selectedTab == 3) Color.Black else Color.White
+                )
             }
         }
 
@@ -380,15 +391,11 @@ fun AdminPanelScreen(adminUid: String, onBack: () -> Unit) {
                 }
             }
         }
-        if (selectedTab == 1) {
-            var tagInput by remember { mutableStateOf("YENİ") }
-            var titleInput by remember { mutableStateOf("") }
-            var contentInput by remember { mutableStateOf("") }
-            var isSending by remember { mutableStateOf(false) }
-
-            val todayStr = remember {
-                SimpleDateFormat("d MMMM yyyy", Locale("tr", "TR")).format(Date())
-            }
+        if (selectedTab == 3) {
+            var versionInput by remember { mutableStateOf("2.0.0") }
+            var apkUrlInput by remember { mutableStateOf("") }
+            var notesInput by remember { mutableStateOf("") }
+            var isPublishing by remember { mutableStateOf(false) }
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -397,148 +404,80 @@ fun AdminPanelScreen(adminUid: String, onBack: () -> Unit) {
                 border = BorderStroke(1.dp, PrismTheme.CardBorderGradient)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = "Yeni Canlı Duyuru Yayınla",
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
+                    Text("OTA Uygulama Güncellemesi Yayınla", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Yayınladığın duyuru 20 saniye içinde tüm kullanıcıların ekranına düşer.",
+                        text = "Supabase Storage'a yüklediğin APK linkini gir; tüm kullanıcılara otomatik güncelleme penceresi düşsün.",
                         fontSize = 12.sp,
                         color = PrismTheme.TextMuted
                     )
-
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     OutlinedTextField(
-                        value = tagInput,
-                        onValueChange = { tagInput = it.uppercase() },
-                        label = { Text("Etiket (YENİ, ÖNEMLİ, GÜNCELLEME)") },
+                        value = versionInput,
+                        onValueChange = { versionInput = it },
+                        label = { Text("Yeni Sürüm Numarası (Örn: 2.0.0)") },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
+                    Spacer(modifier = Modifier.height(10.dp))
                     OutlinedTextField(
-                        value = titleInput,
-                        onValueChange = { titleInput = it },
-                        label = { Text("Duyuru Başlığı") },
+                        value = apkUrlInput,
+                        onValueChange = { apkUrlInput = it },
+                        label = { Text("Direkt APK İndirme Linki (Supabase Storage)") },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
+                    Spacer(modifier = Modifier.height(10.dp))
                     OutlinedTextField(
-                        value = contentInput,
-                        onValueChange = { contentInput = it },
-                        label = { Text("Duyuru Açıklaması") },
-                        minLines = 3,
+                        value = notesInput,
+                        onValueChange = { notesInput = it },
+                        label = { Text("Yenilikler / Sürüm Notu") },
+                        minLines = 2,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
-
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(18.dp))
 
                     Button(
                         onClick = {
-                            if (titleInput.isBlank() || contentInput.isBlank()) {
-                                showSafeToast(context, "Başlık ve açıklama boş olamaz!")
+                            if (versionInput.isBlank() || apkUrlInput.isBlank()) {
+                                showSafeToast(context, "Sürüm numarası ve APK linki zorunludur!")
                                 return@Button
                             }
-                            isSending = true
-                            PrismBackend.adminPublishAnnouncement(
+                            isPublishing = true
+                            PrismBackend.adminPublishRelease(
                                 adminUid = adminUid,
                                 adminPassword = verifiedPassword,
-                                tag = tagInput.ifBlank { "DUYURU" },
-                                title = titleInput,
-                                content = contentInput,
-                                date = todayStr,
+                                version = versionInput,
+                                apkUrl = apkUrlInput,
+                                notes = notesInput.ifBlank { "Yeni sürüm ve iyileştirmeler hazır!" },
                                 callback = object : PrismBackend.SimpleActionCallback {
                                     override fun onDone(success: Boolean, message: String) {
-                                        isSending = false
+                                        isPublishing = false
                                         showSafeToast(context, message)
                                         if (success) {
-                                            titleInput = ""
-                                            contentInput = ""
+                                            apkUrlInput = ""
+                                            notesInput = ""
                                         }
                                     }
                                 }
                             )
                         },
-                        enabled = !isSending,
+                        enabled = !isPublishing,
                         contentPadding = PaddingValues(),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
+                        modifier = Modifier.fillMaxWidth().height(50.dp)
                     ) {
                         Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(PrismTheme.ButtonGradient),
+                            modifier = Modifier.fillMaxSize().background(PrismTheme.ButtonGradient),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (isSending) {
-                                CircularProgressIndicator(modifier = Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
-                            } else {
-                                Text("Duyuruyu Yayınla", fontWeight = FontWeight.Bold, color = Color.White)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        if (selectedTab == 2) {
-            if (crashList.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Helal Olsun Müq Bir Uygulama Kodlamışsın! Şanslısın Ki Çökme Raporu Yok.", color = PrismTheme.AccentGreen)
-                }
-            } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(crashList) { item ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = PrismTheme.CardDark.copy(alpha = 0.92f)),
-                            border = BorderStroke(1.dp, PrismTheme.AccentPink.copy(alpha = 0.6f))
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column {
-                                        Text("@${item.username} • ${item.deviceInfo}", fontWeight = FontWeight.Bold, color = PrismTheme.AccentPink, fontSize = 13.sp)
-                                        Text(item.dateStr, color = PrismTheme.TextMuted, fontSize = 11.sp)
-                                    }
-
-                                    IconButton(onClick = {
-                                        clipboard.setText(AnnotatedString(item.report))
-                                        showSafeToast(context, "Hata dökümü kopyalandı!")
-                                    }) {
-                                        Icon(Icons.Default.ContentCopy, contentDescription = "Kopyala", tint = PrismTheme.AccentCyan)
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                Text(
-                                    text = item.report.take(350) + if (item.report.length > 350) "..." else "",
-                                    fontSize = 11.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                    color = PrismTheme.TextPrimary,
-                                    lineHeight = 15.sp
-                                )
-                            }
+                            if (isPublishing) CircularProgressIndicator(modifier = Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
+                            else Text("OTA Güncellemesini Yayınla", fontWeight = FontWeight.Bold, color = Color.White)
                         }
                     }
                 }

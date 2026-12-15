@@ -35,3 +35,10 @@ data class CrashReportItem(
     val report: String,
     val dateStr: String
 )
+
+
+data class AppReleaseInfo(
+    val versionName: String,
+    val apkUrl: String,
+    val releaseNotes: String
+)

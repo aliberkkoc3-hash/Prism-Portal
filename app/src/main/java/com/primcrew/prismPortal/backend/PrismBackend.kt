@@ -1,6 +1,7 @@
 package com.prismcrew.prismPortal.backend
 
 import com.prismcrew.prismPortal.states.AnnouncementItem
+import com.prismcrew.prismPortal.states.AppReleaseInfo
 import com.prismcrew.prismPortal.states.CrashReportItem
 import com.prismcrew.prismPortal.states.RegisterCodeItem
 import org.json.JSONArray
@@ -39,6 +40,10 @@ object PrismBackend {
     interface AdminCrashCallback {
         fun onLoaded(list: List<CrashReportItem>)
         fun onError(error: String)
+    }
+
+    interface ReleaseCheckCallback {
+        fun onResult(release: AppReleaseInfo?)
     }
 
     interface SimpleActionCallback {
@@ -193,7 +198,6 @@ object PrismBackend {
             }
         }.start()
     }
-
     fun fetchUserProfile(username: String, callback: ProfileDataCallback) {
         Thread {
             try {
@@ -235,6 +239,64 @@ object PrismBackend {
             }
         }.start()
     }
+
+    fun checkLatestRelease(callback: ReleaseCheckCallback) {
+        Thread {
+            try {
+                val url = URL("$SUPABASE_URL/rest/v1/app_releases?id=eq.1&select=*")
+                val conn = (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    setRequestProperty("apikey", SUPABASE_ANON_KEY)
+                    setRequestProperty("Authorization", "Bearer $SUPABASE_ANON_KEY")
+                }
+                if (conn.responseCode == 200) {
+                    val arr = JSONArray(conn.inputStream.bufferedReader().use { it.readText() })
+                    if (arr.length() > 0) {
+                        val obj = arr.getJSONObject(0)
+                        callback.onResult(
+                            AppReleaseInfo(
+                                versionName = obj.optString("version_name", "1.6.0"),
+                                apkUrl = obj.optString("apk_url", ""),
+                                releaseNotes = obj.optString("release_notes", "")
+                            )
+                        )
+                    } else callback.onResult(null)
+                } else callback.onResult(null)
+            } catch (_: Exception) {
+                callback.onResult(null)
+            }
+        }.start()
+    }
+
+    fun adminPublishRelease(
+        adminUid: String,
+        adminPassword: String,
+        version: String,
+        apkUrl: String,
+        notes: String,
+        callback: SimpleActionCallback
+    ) {
+        Thread {
+            try {
+                val payload = JSONObject().apply {
+                    put("p_admin_uid", adminUid)
+                    put("p_password", adminPassword)
+                    put("p_version", version)
+                    put("p_apk_url", apkUrl)
+                    put("p_notes", notes)
+                }
+                val res = sendRequest("POST", "$SUPABASE_URL/rest/v1/rpc/admin_publish_release", payload.toString(), null)
+                if (res.first == 200 && res.second.trim() == "true") {
+                    callback.onDone(true, "Yeni sürüm ($version) OTA olarak yayınlandı!")
+                } else {
+                    callback.onDone(false, "Sürüm yayınlanamadı.")
+                }
+            } catch (e: Exception) {
+                callback.onDone(false, "Hata: ${e.message}")
+            }
+        }.start()
+    }
+
     fun submitCrashReport(username: String, deviceInfo: String, report: String, callback: SimpleActionCallback) {
         Thread {
             try {
@@ -287,7 +349,6 @@ object PrismBackend {
             }
         }.start()
     }
-
     fun verifyAdminPassword(adminUid: String, password: String, callback: SimpleActionCallback) {
         Thread {
             try {
