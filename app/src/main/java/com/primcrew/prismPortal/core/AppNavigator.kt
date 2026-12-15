@@ -14,6 +14,7 @@ import com.prismcrew.prismPortal.ui.AdminPanelScreen
 import com.prismcrew.prismPortal.ui.DashboardScreen
 import com.prismcrew.prismPortal.ui.LoadingScreen
 import com.prismcrew.prismPortal.ui.LoginScreen
+import com.prismcrew.prismPortal.ui.MessagesScreen
 import com.prismcrew.prismPortal.ui.PrismGridBackground
 import com.prismcrew.prismPortal.ui.ProfileScreen
 import com.prismcrew.prismPortal.ui.RegisterCodeScreen
@@ -32,7 +33,7 @@ fun AppNavigator() {
     var targetScreen by remember {
         mutableStateOf(if (savedUsername.isNotEmpty()) Screen.Dashboard else Screen.Login)
     }
-    var loadingText by remember { mutableStateOf("Prism Portal başlatılıyor...") }
+    var loadingText by remember { mutableStateOf("PrismPortal başlatılıyor...") }
 
     var userId by remember { mutableStateOf(savedUid) }
     var username by remember { mutableStateOf(savedUsername) }
@@ -58,7 +59,7 @@ fun AppNavigator() {
         targetScreen = destination
         currentScreen = Screen.Loading
     }
-        val content: @Composable () -> Unit = {
+    val content: @Composable () -> Unit = {
         when (currentScreen) {
             Screen.Loading -> LoadingScreen(message = loadingText)
 
@@ -134,6 +135,9 @@ fun AppNavigator() {
                 onOpenProfile = {
                     currentScreen = Screen.Profile
                 },
+                onOpenMessages = {
+                    currentScreen = Screen.Messages
+                },
                 onOpenAdmin = {
                     currentScreen = Screen.AdminPanel
                 },
@@ -143,6 +147,12 @@ fun AppNavigator() {
                     userId = ""
                     username = ""
                     navigateWithLoading(Screen.Login, "Güvenli çıkış yapılıyor...")
+                }
+            )
+
+            Screen.Messages -> MessagesScreen(
+                onBack = {
+                    currentScreen = Screen.Dashboard
                 }
             )
 

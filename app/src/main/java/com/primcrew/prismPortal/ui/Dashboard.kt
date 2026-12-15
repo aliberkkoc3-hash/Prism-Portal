@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
@@ -48,6 +49,7 @@ fun DashboardScreen(
     userId: String,
     userEmail: String,
     onOpenProfile: () -> Unit,
+    onOpenMessages: () -> Unit,
     onOpenAdmin: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -162,7 +164,7 @@ fun DashboardScreen(
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // SAĞ ÜSTTE KULLANICININ KENDİ PROFİL FOTOĞRAFI AVATARI
+                // YUVARLAK PROFİL FOTOĞRAFI AVATARI
                 Box(
                     modifier = Modifier
                         .size(34.dp)
@@ -189,7 +191,16 @@ fun DashboardScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+
+                // PRISM DM (MESAJLAŞMA - YAKINDA) BUTONU
+                IconButton(onClick = onOpenMessages) {
+                    Icon(
+                        imageVector = Icons.Default.ChatBubbleOutline,
+                        contentDescription = "Prism DM",
+                        tint = PrismTheme.AccentCyan
+                    )
+                }
 
                 if (isAdmin) {
                     IconButton(onClick = onOpenAdmin) {
