@@ -22,6 +22,7 @@ import com.prismcrew.prismPortal.core.service.SystemAccountHelper
 import com.prismcrew.prismPortal.states.AnnouncementItem
 import com.prismcrew.prismPortal.states.AppReleaseInfo
 import com.prismcrew.prismPortal.ui.dashboard.AnnouncementsFeed
+import com.prismcrew.prismPortal.ui.dashboard.BioChangedDialog
 import com.prismcrew.prismPortal.ui.dashboard.DashboardTopBar
 import com.prismcrew.prismPortal.ui.dashboard.UsernameChangedDialog
 import com.prismcrew.prismPortal.ui.dashboard.WelcomeBanner
@@ -34,6 +35,7 @@ fun DashboardScreen(
     onUsernameSynced: (String) -> Unit,
     onOpenProfile: () -> Unit,
     onOpenMessages: () -> Unit,
+    onOpenLaws: () -> Unit,
     onOpenAdmin: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -42,7 +44,7 @@ fun DashboardScreen(
 
     val username = userEmail
     val isAdmin = userId == PrismBackend.ADMIN_UID
-    val currentAppVersion = "1.7.0"
+    val currentAppVersion = "2.0.0"
 
     var avatarBase64 by remember { mutableStateOf(prefs.getString("saved_avatar", "") ?: "") }
     val avatarBitmap = remember(avatarBase64) {
@@ -54,6 +56,7 @@ fun DashboardScreen(
     }
 
     var renamedPair by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var updatedBioDialog by remember { mutableStateOf<String?>(null) }
     var availableUpdate by remember { mutableStateOf<AppReleaseInfo?>(null) }
     var isDownloadingUpdate by remember { mutableStateOf(false) }
     var downloadProgress by remember { mutableIntStateOf(0) }
@@ -66,16 +69,21 @@ fun DashboardScreen(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { }
     )
-    fun syncUsernameFromServer() {
-        PrismBackend.fetchUsernameById(userId, object : PrismBackend.UsernameSyncCallback {
-            override fun onSynced(latestUsername: String) {
+    fun syncIdentityFromServer() {
+        PrismBackend.fetchIdentityById(userId) { latestUsername, latestBio ->
+            Handler(Looper.getMainLooper()).post {
                 if (latestUsername != username && renamedPair == null) {
-                    Handler(Looper.getMainLooper()).post {
-                        renamedPair = Pair(username, latestUsername)
-                    }
+                    renamedPair = Pair(username, latestUsername)
+                }
+
+                val savedBio = prefs.getString("saved_bio", "") ?: ""
+                if (savedBio.isEmpty()) {
+                    prefs.edit().putString("saved_bio", latestBio).apply()
+                } else if (savedBio != latestBio && updatedBioDialog == null) {
+                    updatedBioDialog = latestBio
                 }
             }
-        })
+        }
     }
 
     fun loadAnnouncements(silent: Boolean = false) {
@@ -125,7 +133,7 @@ fun DashboardScreen(
     }
 
     LaunchedEffect(Unit) {
-        syncUsernameFromServer()
+        syncIdentityFromServer()
 
         PrismBackend.checkLatestRelease(object : PrismBackend.ReleaseCheckCallback {
             override fun onResult(release: AppReleaseInfo?) {
@@ -154,7 +162,7 @@ fun DashboardScreen(
         loadAnnouncements(silent = false)
         while (true) {
             delay(20_000L)
-            syncUsernameFromServer()
+            syncIdentityFromServer()
             loadAnnouncements(silent = true)
         }
     }
@@ -169,6 +177,17 @@ fun DashboardScreen(
                 SystemAccountHelper.addSystemAccount(context, newName)
                 renamedPair = null
                 onUsernameSynced(newName)
+            }
+        )
+    }
+
+    if (updatedBioDialog != null) {
+        val newBioText = updatedBioDialog!!
+        BioChangedDialog(
+            newBio = newBioText,
+            onConfirm = {
+                prefs.edit().putString("saved_bio", newBioText).apply()
+                updatedBioDialog = null
             }
         )
     }
@@ -208,9 +227,10 @@ fun DashboardScreen(
             isAdmin = isAdmin,
             onOpenProfile = onOpenProfile,
             onOpenMessages = onOpenMessages,
+            onOpenLaws = onOpenLaws,
             onOpenAdmin = onOpenAdmin,
             onRefresh = {
-                syncUsernameFromServer()
+                syncIdentityFromServer()
                 loadAnnouncements(silent = false)
             },
             onLogout = onLogout

@@ -5,6 +5,9 @@ enum class Screen {
     Login,
     Register,
     RegisterCode,
+    Laws,
+    LawsView,
+    UpdateNotes,
     Dashboard,
     AdminPanel,
     Profile,
@@ -28,6 +31,16 @@ data class RegisterCodeItem(
     val isVerified: Boolean
 )
 
+data class AdminUserItem(
+    val userId: String,
+    val username: String,
+    val bio: String,
+    val appVersion: String,
+    val acceptedLaws: Boolean,
+    val isBanned: Boolean,
+    val banReason: String
+)
+
 data class CrashReportItem(
     val id: Long,
     val username: String,
@@ -41,4 +54,27 @@ data class AppReleaseInfo(
     val versionName: String,
     val apkUrl: String,
     val releaseNotes: String
+)
+
+data class PrismMemberItem(
+    val userId: String,
+    val username: String,
+    val bio: String,
+    val avatarBase64: String,
+    val isFollowing: Boolean,
+    val followsYou: Boolean,
+    val followersCount: Int,
+    val statusType: String = "offline",
+    val statusLabel: String = "Son görülme Bilinmiyor",
+    val isOutdated: Boolean = false
+)
+
+data class DirectMessageItem(
+    val id: Long,
+    val senderId: String,
+    val receiverId: String,
+    val content: String,
+    val isRead: Boolean,
+    val timeLabel: String,
+    val isDeleted: Boolean = false
 )

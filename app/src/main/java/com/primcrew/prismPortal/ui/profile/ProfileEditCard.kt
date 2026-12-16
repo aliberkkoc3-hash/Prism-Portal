@@ -29,6 +29,8 @@ import com.prismcrew.prismPortal.ui.PrismTheme
 @Composable
 fun ProfileEditCard(
     avatarBitmap: Bitmap?,
+    followersCount: Int,
+    followingCount: Int,
     usernameInput: String,
     onUsernameChange: (String) -> Unit,
     bioInput: String,
@@ -97,6 +99,54 @@ fun ProfileEditCard(
                 fontSize = 11.sp,
                 color = PrismTheme.AccentCyan
             )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFF0B0E1A))
+                    .border(1.dp, PrismTheme.BorderGlow, RoundedCornerShape(14.dp))
+                    .padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "$followersCount",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = PrismTheme.AccentCyan
+                    )
+                    Text(
+                        text = "Takipçi",
+                        fontSize = 11.sp,
+                        color = PrismTheme.TextMuted
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(28.dp)
+                        .background(PrismTheme.BorderDark)
+                )
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "$followingCount",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = PrismTheme.AccentPink
+                    )
+                    Text(
+                        text = "Takip Edilen",
+                        fontSize = 11.sp,
+                        color = PrismTheme.TextMuted
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(18.dp))
 

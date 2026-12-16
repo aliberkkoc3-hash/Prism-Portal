@@ -1,0 +1,145 @@
+[
+  {
+    "chapter": "BÖLÜM 1 • MUTLAK İTAAT VE GENEL DİSİPLİN HÜKÜMLERİ",
+    "rules": [
+      {
+        "title": "MADDE 1 • KAYITSIZ ŞARTSIZ BAĞLAYICILIK",
+        "desc": "PrismPortal ve tüm Prism Crew ekosistemine giriş yapan her birey bu kanunları peşinen, kayıtsız ve şartsız kabul etmiş sayılır. 'Görmedim, okumadım, bilmiyordum' gibi hiçbir mazeret geçerli değildir ve asla dikkate alınmaz."
+      },
+      {
+        "title": "MADDE 2 • UYARISIZ VE TAVİZSİZ İHRAÇ POLİTİKASI",
+        "desc": "Prism Crew bünyesinde kural ihlallerine karşı sıfır tolerans uygulanır. Yöneticilerin uyarı verme zorunluluğu yoktur; en ufak disiplin ihlalinde bile hesap derhal ve süresiz olarak sistemden silinir."
+      },
+      {
+        "title": "MADDE 3 • TAM HESAP SORUMLULUĞU",
+        "desc": "Hesabınız üzerinden atılan her mesajdan ve yapılan her işlemden bizzat hesap sahibi sorumludur. 'Kardeşim yazdı, arkadaşım girdi, şaka yaptım' bahaneleri kesinlikle reddedilir ve yaptırımı hafifletmez."
+      },
+      {
+        "title": "MADDE 4 • ONAY KODU VE ERİŞİM GİZLİLİĞİ",
+        "desc": "Size tahsis edilen onay kodlarını ve giriş bilgilerini başkasına veren, sızdıran veya devreden kişi sisteme ihanet etmiş sayılır ve hesabı kalıcı olarak kapatılır."
+      }
+    ]
+  },
+  {
+    "chapter": "BÖLÜM 2 • SERT DİL, SAYGI VE DÜZEN YASAKLARI",
+    "rules": [
+      {
+        "title": "MADDE 5 • KÜFÜR, ARGO VE HAKARETE SIFIR MÜSAMAHA",
+        "desc": "Sohbetlerde, kullanıcı adlarında veya biyografilerde sansürlü dahi olsa küfür, ağır argo, hakaret ve aşağılayıcı ifade kullananlar saniyesinde ve geri dönüşsüz olarak yasaklanır."
+      },
+      {
+        "title": "MADDE 6 • TEHDİT, ŞANTAJ VE ZORBALIK SUÇU",
+        "desc": "Herhangi bir üyeye veya yöneticiye yönelik tehdit, şantaj, gözdağı veya siber zorbalık girişiminde bulunanlar derhal ihraç edilir ve gerekli dijital kanıtlar yasal mercilere iletilir."
+      },
+      {
+        "title": "MADDE 7 • NEFRET SÖYLEMİ VE KIŞKIRTMA YASAĞI",
+        "desc": "İnanç, köken, görüş veya kişisel özellikler üzerinden ayrımcılık yapan, topluluğu bölmeye çalışan ve nefret söylemi üreten herkes kalıcı olarak uzaklaştırılır."
+      },
+      {
+        "title": "MADDE 8 • TROLLING VE HUZUR BOZMA YASAĞI",
+        "desc": "Sohbet ortamını bilerek sabote eden, ciddiyeti bozan, gereksiz tartışma çıkaran ve üyeleri kışkırtan şahıslara sistemde yer yoktur."
+      }
+    ]
+  },
+  {
+    "chapter": "BÖLÜM 3 • PRISM DM VE ÖZEL İLETİŞİM SIKI DİSİPLİNİ",
+    "rules": [
+      {
+        "title": "MADDE 9 • TACİZ VE ISRARCI ÖZEL MESAJ YASAĞI",
+        "desc": "Karşı tarafın istememesine rağmen Prism DM üzerinden ısrarla mesaj atan, rahatsızlık veren veya taciz boyutuna ulaşan iletişim kuran hesaplar doğrudan kapatılır."
+      },
+      {
+        "title": "MADDE 10 • SPAM, FLOOD VE SOHBET SABOTAJI",
+        "desc": "Peş peşe anlamsız mesajlar yığarak (flood) veya aynı metni tekrarlayarak (spam) bildirim sistemini ve sohbet akışını sabote edenler anında banlanır."
+      },
+      {
+        "title": "MADDE 11 • ÖZEL GÖRÜŞME İFŞA YASAĞI",
+        "desc": "Prism DM içerisindeki özel yazışmaların ekran görüntülerini veya kayıtlarını karşı tarafın ve yönetimin açık onayı olmadan dışarıya sızdırmak ağır disiplin suçudur."
+      },
+      {
+        "title": "MADDE 12 • YÖNETİMİ MEŞGUL ETME YASAĞI",
+        "desc": "Kurucu ve yöneticilere geçerli bir teknik veya idari zorunluluk olmaksızın gereksiz DM atmak, yetki dilenmek veya onay süreci için baskı kurmak kesinlikle yasaktır."
+      }
+    ]
+  },
+  {
+    "chapter": "BÖLÜM 4 • REKLAM, ZARARLI YAZILIM VE YASA DIŞI İÇERİK",
+    "rules": [
+      {
+        "title": "MADDE 13 • İZİNSİZ REKLAM VE YÖNLENDİRME YASAĞI",
+        "desc": "Yönetimin açık izni olmadan başka bir sunucu, grup, uygulama veya ticari ürünün reklamını yapanlar uyarı verilmeden sistemden atılır."
+      },
+      {
+        "title": "MADDE 14 • ZARARLI BAĞLANTI (LİNK) VE TUZAK YASAĞI",
+        "desc": "Phishing, IP logger, virüs veya şüpheli yönlendirme linki paylaşanlar ağır siber saldırgan kabul edilir ve anında süresiz yasaklanır."
+      },
+      {
+        "title": "MADDE 15 • MÜSTEHCEN VE ŞİDDET İÇERİKLİ PAYLAŞIM",
+        "desc": "+18, müstehcen, kan, vahşet veya ahlaka aykırı herhangi bir görsel/metin paylaşan hesaplar geri dönüşü olmaksızın kalıcı olarak silinir."
+      },
+      {
+        "title": "MADDE 16 • YASA DIŞI FAALİYET VE HUKUK İHLALİ",
+        "desc": "Türkiye Cumhuriyeti kanunlarına aykırı her türlü suç unsuru, illegal dosya dağıtımı ve yasa dışı yönlendirme Prism ekosisteminde kesinlikle barındırılmaz."
+      }
+    ]
+  },
+  {
+    "chapter": "BÖLÜM 5 • KİŞİSEL VERİ GÜVENLİĞİ VE İFŞA (DOXXING)",
+    "rules": [
+      {
+        "title": "MADDE 17 • DOXXING (KİŞİSEL BİLGİ İFŞASI) SUÇU",
+        "desc": "Herhangi bir üyenin telefon numarası, adresi, e-postası, fotoğrafı veya gerçek kimlik bilgilerini rızası dışında paylaşan kişi derhal kalıcı banlanır ve hakkında yasal işlem başlatılır."
+      },
+      {
+        "title": "MADDE 18 • YETKİLİ VE ÜYE TAKLİDİ YASAĞI",
+        "desc": "Prism Crew kurucularını, moderatörlerini veya başka bir üyeyi taklit eden kullanıcı adı, avatar veya biyografi kullananlar derhal sistemden uzaklaştırılır."
+      },
+      {
+        "title": "MADDE 19 • VERİ SIZDIRMA VE SOSYAL MÜHENDİSLİK",
+        "desc": "Üyelerden şifre, kod veya özel bilgi koparmaya yönelik her türlü aldatmaca ve sosyal mühendislik girişimi kalıcı ihraç sebebidir."
+      }
+    ]
+  },
+  {
+    "chapter": "BÖLÜM 6 • SİSTEM GÜVENLİĞİ VE TEKNİK DİSİPLİN",
+    "rules": [
+      {
+        "title": "MADDE 20 • AÇIK İSTİSMARI (BUG ABUSE) YASAĞI",
+        "desc": "Sistemde fark edilen bir açığı yönetime bildirmek yerine kendi çıkarına kullanan veya başkalarına yayan kişiler kalıcı olarak yasaklanır."
+      },
+      {
+        "title": "MADDE 21 • SUNUCU VE API SALDIRI YASAĞI",
+        "desc": "Supabase veritabanına, API uç noktalarına veya uygulama güvenliğine yönelik en ufak yetkisiz erişim veya manipülasyon denemesi derhal kalıcı ban ve yasal takip sebebidir."
+      },
+      {
+        "title": "MADDE 22 • YAN HESAP (MULTİ) YASAĞI",
+        "desc": "Verilen cezaları delmek veya sistemi kandırmak için ikinci bir hesap açanların ana ve yan tüm hesapları süresiz olarak kapatılır."
+      },
+      {
+        "title": "MADDE 23 • ZORUNLU GÜNCELLEME İTAATİ",
+        "desc": "Sistem güvenliği için yayınlanan OTA güncellemelerini yüklemeyi reddeden veya eski sürümlerle açık arayan hesapların erişimi kesilir."
+      }
+    ]
+  },
+  {
+    "chapter": "BÖLÜM 7 • MUTLAK YÖNETİM OTORİTESİ VE YAPTIRIMLAR",
+    "rules": [
+      {
+        "title": "MADDE 24 • TAM DENETİM VE LOG KAYIT YETKİSİ",
+        "desc": "Prism Crew yönetimi; topluluk güvenliğini korumak adına sistem hareketlerini, hata dökümlerini ve kural ihlali bildirimlerini tam yetkiyle denetler ve kayıt altına alır."
+      },
+      {
+        "title": "MADDE 25 • DOĞRUDAN YAPTIRIM UYGULAMA HAKKI",
+        "desc": "Yönetim; gerekli gördüğü anda içerik silme, geçici askıya alma (banned_until) veya süresiz kalıcı yasaklama cezalarını hiçbir ön bildirim yapmadan derhal uygular."
+      },
+      {
+        "title": "MADDE 26 • YÖNETİM KARARLARININ TARTIŞILMAZLIĞI",
+        "desc": "Prism Crew kurucusu ve yöneticilerinin verdiği kararlar mutlaktır ve tartışmaya kapalıdır. Yönetim kararlarını sorgulayan, baskı kuran veya otoriteyi sarsmaya çalışanlar doğrudan ihraç edilir."
+      },
+      {
+        "title": "MADDE 27 • ANAYASA DEĞİŞİKLİĞİ VE YÜRÜRLÜK",
+        "desc": "Prism Crew yönetimi bu maddeleri dilediği zaman ağırlaştırma ve değiştirme hakkını saklı tutar. Onay butonuna basan her kullanıcı tüm yaptırımları peşinen kabul etmiştir."
+      }
+    ]
+  }
+]

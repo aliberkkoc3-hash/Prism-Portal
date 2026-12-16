@@ -1,10 +1,7 @@
 package com.prismcrew.prismPortal.backend
 
 import com.prismcrew.prismPortal.backend.api.*
-import com.prismcrew.prismPortal.states.AnnouncementItem
-import com.prismcrew.prismPortal.states.AppReleaseInfo
-import com.prismcrew.prismPortal.states.CrashReportItem
-import com.prismcrew.prismPortal.states.RegisterCodeItem
+import com.prismcrew.prismPortal.states.*
 
 object PrismBackend {
 
@@ -31,8 +28,23 @@ object PrismBackend {
         fun onError(error: String)
     }
 
+    interface AdminUsersCallback {
+        fun onLoaded(list: List<AdminUserItem>)
+        fun onError(error: String)
+    }
+
     interface AdminCrashCallback {
         fun onLoaded(list: List<CrashReportItem>)
+        fun onError(error: String)
+    }
+
+    interface MembersCallback {
+        fun onLoaded(list: List<PrismMemberItem>)
+        fun onError(error: String)
+    }
+
+    interface MessagesCallback {
+        fun onLoaded(list: List<DirectMessageItem>)
         fun onError(error: String)
     }
 
@@ -58,11 +70,23 @@ object PrismBackend {
     fun verifyRegisterCode(userId: String, username: String, inputCode: String, token: String, callback: CodeVerifyCallback) =
         AuthApi.verifyRegisterCode(userId, username, inputCode, callback)
 
-    // Profile
+    // Profile & Laws
     fun fetchUsernameById(userId: String, callback: UsernameSyncCallback) = ProfileApi.fetchUsernameById(userId, callback)
+    fun fetchIdentityById(userId: String, callback: (String, String) -> Unit) = ProfileApi.fetchIdentityById(userId, callback)
     fun fetchUserProfile(username: String, callback: ProfileDataCallback) = ProfileApi.fetchUserProfile(username, callback)
     fun updateUserProfile(oldUsername: String, newUsername: String, bio: String, avatarBase64: String, callback: SimpleActionCallback) =
         ProfileApi.updateUserProfile(oldUsername, newUsername, bio, avatarBase64, callback)
+    fun checkLawsAccepted(userId: String, callback: (Boolean) -> Unit) = ProfileApi.checkLawsAccepted(userId, callback)
+    fun acceptPrismLaws(userId: String, callback: SimpleActionCallback) = ProfileApi.acceptPrismLaws(userId, callback)
+
+    // Social & DM
+    fun fetchMembers(viewerId: String, callback: MembersCallback) = SocialApi.fetchMembers(viewerId, callback)
+    fun toggleFollow(followerId: String, followingId: String, callback: (Boolean) -> Unit) = SocialApi.toggleFollow(followerId, followingId, callback)
+    fun fetchConversation(userId: String, partnerId: String, callback: MessagesCallback) = SocialApi.fetchConversation(userId, partnerId, callback)
+    fun sendMessage(senderId: String, receiverId: String, content: String, callback: SimpleActionCallback) = SocialApi.sendMessage(senderId, receiverId, content, callback)
+    fun deleteMessage(msgId: Long, userId: String, mode: String, callback: SimpleActionCallback) = SocialApi.deleteMessage(msgId, userId, mode, callback)
+    fun fetchFollowCounts(username: String, callback: (Int, Int) -> Unit) = SocialApi.fetchFollowCounts(username, callback)
+    fun updatePresence(userId: String, state: String, version: String = "2.0.0") = SocialApi.updatePresence(userId, state, version)
 
     // Content & OTA & Crash
     fun fetchAnnouncements(callback: AnnouncementsCallback) = ContentApi.fetchAnnouncements(callback)
@@ -72,16 +96,15 @@ object PrismBackend {
         ContentApi.submitCrashReport(username, deviceInfo, report, callback)
 
     // Admin
-    fun verifyAdminPassword(adminUid: String, password: String, callback: SimpleActionCallback) =
-        AdminApi.verifyAdminPassword(adminUid, password, callback)
-    fun adminFetchCodes(adminUid: String, adminPassword: String, callback: AdminCodesCallback) =
-        AdminApi.adminFetchCodes(adminUid, adminPassword, callback)
-    fun adminApproveUser(adminUid: String, adminPassword: String, codeId: Long, callback: SimpleActionCallback) =
-        AdminApi.adminApproveUser(adminUid, adminPassword, codeId, callback)
+    fun verifyAdminPassword(adminUid: String, password: String, callback: SimpleActionCallback) = AdminApi.verifyAdminPassword(adminUid, password, callback)
+    fun adminFetchCodes(adminUid: String, adminPassword: String, callback: AdminCodesCallback) = AdminApi.adminFetchCodes(adminUid, adminPassword, callback)
+    fun adminApproveUser(adminUid: String, adminPassword: String, codeId: Long, callback: SimpleActionCallback) = AdminApi.adminApproveUser(adminUid, adminPassword, codeId, callback)
+    fun adminFetchUsers(adminUid: String, adminPassword: String, callback: AdminUsersCallback) = AdminApi.adminFetchUsers(adminUid, adminPassword, callback)
+    fun adminManageUser(adminUid: String, adminPassword: String, targetUid: String, action: String, value: String, callback: SimpleActionCallback) =
+        AdminApi.adminManageUser(adminUid, adminPassword, targetUid, action, value, callback)
     fun adminPublishAnnouncement(adminUid: String, adminPassword: String, tag: String, title: String, content: String, date: String, callback: SimpleActionCallback) =
         AdminApi.adminPublishAnnouncement(adminUid, adminPassword, tag, title, content, date, callback)
-    fun adminFetchCrashReports(adminUid: String, adminPassword: String, callback: AdminCrashCallback) =
-        AdminApi.adminFetchCrashReports(adminUid, adminPassword, callback)
+    fun adminFetchCrashReports(adminUid: String, adminPassword: String, callback: AdminCrashCallback) = AdminApi.adminFetchCrashReports(adminUid, adminPassword, callback)
     fun adminPublishRelease(adminUid: String, adminPassword: String, version: String, apkUrl: String, notes: String, callback: SimpleActionCallback) =
         AdminApi.adminPublishRelease(adminUid, adminPassword, version, apkUrl, notes, callback)
 }

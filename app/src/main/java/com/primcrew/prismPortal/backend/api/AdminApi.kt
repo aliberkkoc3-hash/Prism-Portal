@@ -1,6 +1,7 @@
 package com.prismcrew.prismPortal.backend.api
 
 import com.prismcrew.prismPortal.backend.PrismBackend
+import com.prismcrew.prismPortal.states.AdminUserItem
 import com.prismcrew.prismPortal.states.CrashReportItem
 import com.prismcrew.prismPortal.states.RegisterCodeItem
 import org.json.JSONArray
@@ -90,7 +91,6 @@ object AdminApi {
             } catch (e: Exception) { callback.onDone(false, "Hata: ${e.message}") }
         }.start()
     }
-
     fun adminFetchCrashReports(adminUid: String, adminPassword: String, callback: PrismBackend.AdminCrashCallback) {
         Thread {
             try {
@@ -134,6 +134,55 @@ object AdminApi {
                 if (res.first == 200 && res.second.trim() == "true") {
                     callback.onDone(true, "Yeni sürüm ($version) OTA olarak yayınlandı!")
                 } else callback.onDone(false, "Sürüm yayınlanamadı.")
+            } catch (e: Exception) { callback.onDone(false, "Hata: ${e.message}") }
+        }.start()
+    }
+
+    fun adminFetchUsers(adminUid: String, adminPassword: String, callback: PrismBackend.AdminUsersCallback) {
+        Thread {
+            try {
+                val payload = JSONObject().apply {
+                    put("p_admin_uid", adminUid)
+                    put("p_password", adminPassword)
+                }
+                val res = SupabaseClient.postRequest("${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/admin_get_all_users", payload.toString())
+                if (res.first == 200) {
+                    val arr = JSONArray(res.second)
+                    val list = mutableListOf<AdminUserItem>()
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.getJSONObject(i)
+                        list.add(
+                            AdminUserItem(
+                                userId = obj.optString("user_id"),
+                                username = obj.optString("username"),
+                                bio = obj.optString("bio"),
+                                appVersion = obj.optString("app_version", "1.7.0"),
+                                acceptedLaws = obj.optBoolean("accepted_laws", false),
+                                isBanned = obj.optBoolean("is_banned", false),
+                                banReason = obj.optString("ban_reason", "")
+                            )
+                        )
+                    }
+                    callback.onLoaded(list)
+                } else callback.onError("Üyeler alınamadı (${res.first})")
+            } catch (e: Exception) { callback.onError("Hata: ${e.message}") }
+        }.start()
+    }
+
+    fun adminManageUser(adminUid: String, adminPassword: String, targetUid: String, action: String, value: String, callback: PrismBackend.SimpleActionCallback) {
+        Thread {
+            try {
+                val payload = JSONObject().apply {
+                    put("p_admin_uid", adminUid)
+                    put("p_password", adminPassword)
+                    put("p_target_uid", targetUid)
+                    put("p_action", action)
+                    put("p_value", value)
+                }
+                val res = SupabaseClient.postRequest("${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/admin_manage_user", payload.toString())
+                if (res.first == 200 && res.second.trim() == "true") {
+                    callback.onDone(true, "İşlem başarıyla uygulandı!")
+                } else callback.onDone(false, "İşlem başarısız.")
             } catch (e: Exception) { callback.onDone(false, "Hata: ${e.message}") }
         }.start()
     }

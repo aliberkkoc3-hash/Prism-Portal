@@ -39,6 +39,8 @@ fun ProfileScreen(
     var usernameInput by remember { mutableStateOf(currentUsername) }
     var bioInput by remember { mutableStateOf(prefs.getString("saved_bio", "Prism Crew ekosistemi üyesi.") ?: "") }
     var avatarBase64 by remember { mutableStateOf(prefs.getString("saved_avatar", "") ?: "") }
+    var followersCount by remember { mutableIntStateOf(0) }
+    var followingCount by remember { mutableIntStateOf(0) }
     var isGridEnabled by remember { mutableStateOf(prefs.getBoolean("grid_enabled", true)) }
     var isNotifEnabled by remember { mutableStateOf(prefs.getBoolean("notif_enabled", true)) }
     var isSaving by remember { mutableStateOf(false) }
@@ -54,6 +56,11 @@ fun ProfileScreen(
                 }
             }
         })
+
+        PrismBackend.fetchFollowCounts(currentUsername) { followers, following ->
+            followersCount = followers
+            followingCount = following
+        }
     }
 
     val imagePicker = rememberLauncherForActivityResult(
@@ -78,7 +85,6 @@ fun ProfileScreen(
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         } catch (_: Exception) { null }
     }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -91,6 +97,8 @@ fun ProfileScreen(
 
         ProfileEditCard(
             avatarBitmap = avatarBitmap,
+            followersCount = followersCount,
+            followingCount = followingCount,
             usernameInput = usernameInput,
             onUsernameChange = { usernameInput = it },
             bioInput = bioInput,

@@ -69,4 +69,54 @@ object ProfileApi {
             }
         }.start()
     }
+
+    fun checkLawsAccepted(userId: String, callback: (Boolean) -> Unit) {
+        if (userId.isBlank()) return
+        Thread {
+            try {
+                val payload = JSONObject().apply { put("p_user_id", userId.trim()) }
+                val res = SupabaseClient.postRequest(
+                    "${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/check_prism_laws",
+                    payload.toString()
+                )
+                if (res.first == 200) {
+                    callback(res.second.trim() == "true")
+                }
+            } catch (_: Exception) {}
+        }.start()
+    }
+
+    fun acceptPrismLaws(userId: String, callback: PrismBackend.SimpleActionCallback) {
+        Thread {
+            try {
+                val payload = JSONObject().apply { put("p_user_id", userId.trim()) }
+                val res = SupabaseClient.postRequest(
+                    "${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/accept_prism_laws",
+                    payload.toString()
+                )
+                callback.onDone(res.first == 200 && res.second.trim() == "true", "Kurallar onaylandı.")
+            } catch (e: Exception) {
+                callback.onDone(false, "Hata: ${e.message}")
+            }
+        }.start()
+    }
+
+    fun fetchIdentityById(userId: String, callback: (String, String) -> Unit) {
+        if (userId.isBlank()) return
+        Thread {
+            try {
+                val payload = JSONObject().apply { put("p_user_id", userId.trim()) }
+                val res = SupabaseClient.postRequest(
+                    "${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/get_prism_identity_by_id",
+                    payload.toString()
+                )
+                if (res.first == 200) {
+                    val obj = JSONObject(res.second)
+                    val uname = obj.optString("username", "")
+                    val bio = obj.optString("bio", "Prism Crew ekosistemi üyesi.")
+                    if (uname.isNotEmpty()) callback(uname, bio)
+                }
+            } catch (_: Exception) {}
+        }.start()
+    }
 }
