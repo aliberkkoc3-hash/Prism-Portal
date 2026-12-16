@@ -68,7 +68,7 @@ object ContentApi {
                         val obj = arr.getJSONObject(0)
                         callback.onResult(
                             AppReleaseInfo(
-                                versionName = obj.optString("version_name", "1.7.0"),
+                                versionName = obj.optString("version_name", "2.0.1"),
                                 apkUrl = obj.optString("apk_url", ""),
                                 releaseNotes = obj.optString("release_notes", "")
                             )

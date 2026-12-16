@@ -32,7 +32,10 @@ object SocialApi {
                                 followersCount = obj.optInt("followers_count", 0),
                                 statusType = obj.optString("status_type", "offline"),
                                 statusLabel = obj.optString("status_label", "Son görülme Bilinmiyor"),
-                                isOutdated = obj.optBoolean("is_outdated", false)
+                                isOutdated = obj.optBoolean("is_outdated", false),
+                                unreadCount = obj.optInt("unread_count", 0),
+                                lastMessage = obj.optString("last_message", ""),
+                                lastMessageId = obj.optLong("last_message_id", 0L)
                             )
                         )
                     }
@@ -63,6 +66,7 @@ object SocialApi {
             } catch (_: Exception) {}
         }.start()
     }
+
     fun fetchConversation(userId: String, partnerId: String, callback: PrismBackend.MessagesCallback) {
         Thread {
             try {
@@ -86,7 +90,8 @@ object SocialApi {
                                 receiverId = obj.optString("receiver_id"),
                                 content = obj.optString("content"),
                                 isRead = obj.optBoolean("is_read", false),
-                                timeLabel = obj.optString("time_label", "")
+                                timeLabel = obj.optString("time_label", ""),
+                                isDeleted = obj.optBoolean("is_deleted", false)
                             )
                         )
                     }
@@ -99,7 +104,6 @@ object SocialApi {
             }
         }.start()
     }
-
     fun sendMessage(senderId: String, receiverId: String, content: String, callback: PrismBackend.SimpleActionCallback) {
         Thread {
             try {
@@ -123,23 +127,6 @@ object SocialApi {
         }.start()
     }
 
-    fun fetchFollowCounts(username: String, callback: (Int, Int) -> Unit) {
-        if (username.isBlank()) return
-        Thread {
-            try {
-                val payload = JSONObject().apply { put("p_username", username.trim()) }
-                val res = SupabaseClient.postRequest(
-                    "${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/get_follow_counts",
-                    payload.toString()
-                )
-                if (res.first == 200) {
-                    val obj = JSONObject(res.second)
-                    callback(obj.optInt("followers", 0), obj.optInt("following", 0))
-                }
-            } catch (_: Exception) {}
-        }.start()
-    }
-
     fun deleteMessage(msgId: Long, userId: String, mode: String, callback: PrismBackend.SimpleActionCallback) {
         Thread {
             try {
@@ -159,7 +146,24 @@ object SocialApi {
         }.start()
     }
 
-    fun updatePresence(userId: String, state: String, version: String = "2.0.0") {
+    fun fetchFollowCounts(username: String, callback: (Int, Int) -> Unit) {
+        if (username.isBlank()) return
+        Thread {
+            try {
+                val payload = JSONObject().apply { put("p_username", username.trim()) }
+                val res = SupabaseClient.postRequest(
+                    "${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/get_follow_counts",
+                    payload.toString()
+                )
+                if (res.first == 200) {
+                    val obj = JSONObject(res.second)
+                    callback(obj.optInt("followers", 0), obj.optInt("following", 0))
+                }
+            } catch (_: Exception) {}
+        }.start()
+    }
+
+    fun updatePresence(userId: String, state: String, version: String = "2.0.1") {
         if (userId.isBlank()) return
         Thread {
             try {
@@ -172,6 +176,63 @@ object SocialApi {
                     "${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/update_prism_presence",
                     payload.toString()
                 )
+            } catch (_: Exception) {}
+        }.start()
+    }
+
+    fun fetchLatestUnreadDm(userId: String, callback: (Long, String, String) -> Unit) {
+        if (userId.isBlank()) return
+        Thread {
+            try {
+                val payload = JSONObject().apply { put("p_user_id", userId.trim()) }
+                val res = SupabaseClient.postRequest(
+                    "${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/get_latest_unread_dm",
+                    payload.toString()
+                )
+                if (res.first == 200 && res.second.trim() != "null" && res.second.isNotBlank()) {
+                    val obj = JSONObject(res.second)
+                    val id = obj.optLong("id", 0L)
+                    val sender = obj.optString("sender_username", "")
+                    val content = obj.optString("content", "")
+                    if (id > 0L && sender.isNotEmpty()) {
+                        callback(id, sender, content)
+                    }
+                }
+            } catch (_: Exception) {}
+        }.start()
+    }
+
+    fun setTyping(userId: String, partnerId: String) {
+        if (userId.isBlank()) return
+        Thread {
+            try {
+                val payload = JSONObject().apply {
+                    put("p_user_id", userId.trim())
+                    put("p_partner_id", partnerId.trim())
+                }
+                SupabaseClient.postRequest(
+                    "${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/set_prism_typing",
+                    payload.toString()
+                )
+            } catch (_: Exception) {}
+        }.start()
+    }
+
+    fun checkPartnerTyping(partnerId: String, viewerId: String, callback: (Boolean) -> Unit) {
+        if (partnerId.isBlank() || viewerId.isBlank()) return
+        Thread {
+            try {
+                val payload = JSONObject().apply {
+                    put("p_partner_id", partnerId.trim())
+                    put("p_viewer_id", viewerId.trim())
+                }
+                val res = SupabaseClient.postRequest(
+                    "${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/check_prism_typing",
+                    payload.toString()
+                )
+                if (res.first == 200) {
+                    callback(res.second.trim() == "true")
+                }
             } catch (_: Exception) {}
         }.start()
     }

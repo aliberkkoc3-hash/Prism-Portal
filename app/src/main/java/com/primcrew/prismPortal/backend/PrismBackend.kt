@@ -78,7 +78,6 @@ object PrismBackend {
         ProfileApi.updateUserProfile(oldUsername, newUsername, bio, avatarBase64, callback)
     fun checkLawsAccepted(userId: String, callback: (Boolean) -> Unit) = ProfileApi.checkLawsAccepted(userId, callback)
     fun acceptPrismLaws(userId: String, callback: SimpleActionCallback) = ProfileApi.acceptPrismLaws(userId, callback)
-
     // Social & DM
     fun fetchMembers(viewerId: String, callback: MembersCallback) = SocialApi.fetchMembers(viewerId, callback)
     fun toggleFollow(followerId: String, followingId: String, callback: (Boolean) -> Unit) = SocialApi.toggleFollow(followerId, followingId, callback)
@@ -86,7 +85,10 @@ object PrismBackend {
     fun sendMessage(senderId: String, receiverId: String, content: String, callback: SimpleActionCallback) = SocialApi.sendMessage(senderId, receiverId, content, callback)
     fun deleteMessage(msgId: Long, userId: String, mode: String, callback: SimpleActionCallback) = SocialApi.deleteMessage(msgId, userId, mode, callback)
     fun fetchFollowCounts(username: String, callback: (Int, Int) -> Unit) = SocialApi.fetchFollowCounts(username, callback)
-    fun updatePresence(userId: String, state: String, version: String = "2.0.0") = SocialApi.updatePresence(userId, state, version)
+    fun updatePresence(userId: String, state: String, version: String = "2.0.1") = SocialApi.updatePresence(userId, state, version)
+    fun fetchLatestUnreadDm(userId: String, callback: (Long, String, String) -> Unit) = SocialApi.fetchLatestUnreadDm(userId, callback)
+    fun setTyping(userId: String, partnerId: String) = SocialApi.setTyping(userId, partnerId)
+    fun checkPartnerTyping(partnerId: String, viewerId: String, callback: (Boolean) -> Unit) = SocialApi.checkPartnerTyping(partnerId, viewerId, callback)
 
     // Content & OTA & Crash
     fun fetchAnnouncements(callback: AnnouncementsCallback) = ContentApi.fetchAnnouncements(callback)

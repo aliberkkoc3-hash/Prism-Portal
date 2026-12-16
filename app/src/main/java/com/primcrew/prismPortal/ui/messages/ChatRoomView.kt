@@ -38,12 +38,14 @@ import kotlinx.coroutines.launch
 fun ChatRoomView(
     currentUserId: String,
     partner: PrismMemberItem,
+    onOpenPartnerProfile: () -> Unit,
     onBackToMembers: () -> Unit
 ) {
     val context = LocalContext.current
     var messages by remember { mutableStateOf<List<DirectMessageItem>>(emptyList()) }
     var inputText by remember { mutableStateOf("") }
     var isSending by remember { mutableStateOf(false) }
+    var isPartnerTyping by remember { mutableStateOf(false) }
     var selectedMsg by remember { mutableStateOf<DirectMessageItem?>(null) }
 
     val listState = rememberLazyListState()
@@ -67,6 +69,7 @@ fun ChatRoomView(
         val clean = rawText.trim()
         if (clean.isEmpty() || isSending) return
         isSending = true
+        PrismBackend.setTyping(currentUserId, "")
         PrismBackend.sendMessage(currentUserId, partner.userId, clean, object : PrismBackend.SimpleActionCallback {
             override fun onDone(success: Boolean, message: String) {
                 isSending = false
@@ -78,8 +81,11 @@ fun ChatRoomView(
     LaunchedEffect(partner.userId) {
         loadMessages(scrollToBottom = true)
         while (true) {
-            delay(3500L)
+            delay(2500L)
             loadMessages(scrollToBottom = false)
+            PrismBackend.checkPartnerTyping(partner.userId, currentUserId) { typing ->
+                isPartnerTyping = typing
+            }
         }
     }
 
@@ -111,9 +117,13 @@ fun ChatRoomView(
             onDismiss = { selectedMsg = null }
         )
     }
-
     Column(modifier = Modifier.fillMaxSize().imePadding()) {
-        ChatTopBar(partner = partner, onBack = onBackToMembers)
+        ChatTopBar(
+            partner = partner,
+            isPartnerTyping = isPartnerTyping,
+            onOpenProfile = onOpenPartnerProfile,
+            onBack = onBackToMembers
+        )
         Spacer(modifier = Modifier.height(10.dp))
 
         if (messages.isEmpty()) {
@@ -180,7 +190,11 @@ fun ChatRoomView(
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = inputText,
-                    onValueChange = { inputText = it },
+                    onValueChange = { newVal ->
+                        inputText = newVal
+                        if (newVal.isNotBlank()) PrismBackend.setTyping(currentUserId, partner.userId)
+                        else PrismBackend.setTyping(currentUserId, "")
+                    },
                     placeholder = { Text("Mesajını yaz...", fontSize = 13.sp, color = PrismTheme.TextMuted) },
                     maxLines = 4,
                     shape = RoundedCornerShape(24.dp),

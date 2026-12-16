@@ -44,7 +44,7 @@ fun DashboardScreen(
 
     val username = userEmail
     val isAdmin = userId == PrismBackend.ADMIN_UID
-    val currentAppVersion = "2.0.0"
+    val currentAppVersion = "2.0.1"
 
     var avatarBase64 by remember { mutableStateOf(prefs.getString("saved_avatar", "") ?: "") }
     val avatarBitmap = remember(avatarBase64) {

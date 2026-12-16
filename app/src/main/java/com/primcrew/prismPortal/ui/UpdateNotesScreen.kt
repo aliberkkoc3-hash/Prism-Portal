@@ -27,7 +27,7 @@ import com.prismcrew.prismPortal.ui.updates.UpdateNoteCard
 
 @Composable
 fun UpdateNotesScreen(
-    versionName: String = "2.0.0",
+    versionName: String = "2.0.1",
     onContinue: () -> Unit
 ) {
     val context = LocalContext.current
@@ -36,29 +36,11 @@ fun UpdateNotesScreen(
     val features = remember {
         listOf(
             UpdateFeatureItem(
-                badge = "YENİ • SOSYAL",
-                title = "Prism DM & Takipleşme Sistemi",
-                description = "Ekip üyelerini keşfet, takip et, profilinde takipçi sayılarını gör ve anlık özel mesajlaşmaya başla.",
+                badge = "BUG FIXES",
+                title = "Versiyon Numara Sistemi",
+                description = "Versiyon hatası bildirim bugu düzeltildi.",
                 accent = PrismTheme.AccentCyan
             ),
-            UpdateFeatureItem(
-                badge = "CANLI DURUM",
-                title = "Çevrimiçi, Boşta ve Son Görülme",
-                description = "Üyelerin anlık durumunu (Çevrimiçi, Boşta, Son görülme Bugün) ve güncel sürüm rozetini takip et.",
-                accent = PrismTheme.AccentGreen
-            ),
-            UpdateFeatureItem(
-                badge = "SOHBET KONTROLÜ",
-                title = "Herkesten Sil & Benden Sil",
-                description = "Gönderdiğin mesajlara uzun basarak hem kendi ekranından hem de karşı taraftan tamamen silebilirsin.",
-                accent = PrismTheme.AccentPink
-            ),
-            UpdateFeatureItem(
-                badge = "ANAYASA",
-                title = "7 Bölüm • 27 Madde Topluluk Kanunları",
-                description = "Tüm ekosistem kurallarına ve yaptırımlar tablosuna ana paneldeki terazi ikonundan istediğin an ulaş.",
-                accent = Color(0xFFFFB74D)
-            )
         )
     }
 

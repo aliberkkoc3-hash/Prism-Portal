@@ -66,7 +66,10 @@ data class PrismMemberItem(
     val followersCount: Int,
     val statusType: String = "offline",
     val statusLabel: String = "Son görülme Bilinmiyor",
-    val isOutdated: Boolean = false
+    val isOutdated: Boolean = false,
+    val unreadCount: Int = 0,
+    val lastMessage: String = "",
+    val lastMessageId: Long = 0L
 )
 
 data class DirectMessageItem(

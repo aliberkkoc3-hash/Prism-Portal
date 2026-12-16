@@ -17,7 +17,7 @@ class CrashHandler(private val context: Context) : Thread.UncaughtExceptionHandl
             throwable.printStackTrace(PrintWriter(sw))
             val report = buildString {
                 appendLine("=== PRISM PORTAL CRASH RAPORU ===")
-                appendLine("Sürüm: v1.7.0")
+                appendLine("Sürüm: v2.0.1")
                 appendLine("Cihaz: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})")
                 appendLine("Thread: ${thread.name}")
                 appendLine("--------------------------------")

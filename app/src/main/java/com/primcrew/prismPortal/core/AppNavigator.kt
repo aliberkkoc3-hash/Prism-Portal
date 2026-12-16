@@ -20,7 +20,7 @@ import kotlinx.coroutines.delay
 fun AppNavigator() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("PrismPortalPrefs", Context.MODE_PRIVATE) }
-    val currentVersion = "2.0.0"
+    val currentVersion = "2.0.1"
 
     val savedUid = remember { prefs.getString("saved_uid", "") ?: "" }
     val savedUsername = remember { prefs.getString("saved_username", "") ?: "" }

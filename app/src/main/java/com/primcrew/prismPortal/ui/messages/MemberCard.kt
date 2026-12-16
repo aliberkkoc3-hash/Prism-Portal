@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +33,8 @@ import com.prismcrew.prismPortal.ui.PrismTheme
 @Composable
 fun MemberCard(
     member: PrismMemberItem,
+    isInboxMode: Boolean = false,
+    onViewProfile: () -> Unit,
     onToggleFollow: () -> Unit,
     onOpenChat: () -> Unit
 ) {
@@ -54,114 +57,147 @@ fun MemberCard(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = PrismTheme.CardDark.copy(alpha = 0.92f)),
         border = BorderStroke(
-            1.dp,
-            if (member.statusType == "online") PrismTheme.AccentGreen.copy(alpha = 0.45f)
-            else PrismTheme.BorderGlow
+            if (member.unreadCount > 0) 1.5.dp else 1.dp,
+            when {
+                member.unreadCount > 0 -> PrismTheme.AccentPink
+                member.statusType == "online" -> PrismTheme.AccentGreen.copy(alpha = 0.45f)
+                else -> PrismTheme.BorderGlow
+            }
         )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(50.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { if (isInboxMode) onOpenChat() else onViewProfile() }
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape)
-                            .background(PrismTheme.PrismGradient)
-                            .border(1.5.dp, PrismTheme.AccentCyan, CircleShape),
-                        contentAlignment = Alignment.Center
+                            .size(50.dp)
+                            .clickable { onViewProfile() }
                     ) {
-                        if (avatarBitmap != null) {
-                            Image(
-                                bitmap = avatarBitmap.asImageBitmap(),
-                                contentDescription = member.username,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else {
-                            Text(
-                                text = member.username.take(1).uppercase(),
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Color.White
-                            )
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .size(14.dp)
-                            .clip(CircleShape)
-                            .background(statusColor)
-                            .border(2.dp, PrismTheme.CardDark, CircleShape)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "@${member.username}",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                        if (member.followsYou) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Seni Takip Ediyor",
-                                fontSize = 9.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = PrismTheme.AccentCyan,
-                                modifier = Modifier
-                                    .background(PrismTheme.AccentCyan.copy(alpha = 0.15f), RoundedCornerShape(6.dp))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(3.dp))
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = member.statusLabel,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = statusColor
-                        )
-                        Text(
-                            text = " • ${member.followersCount} Takipçi",
-                            fontSize = 11.sp,
-                            color = PrismTheme.AccentPink,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    if (member.isOutdated) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "⚠️ Güncel Sürümde Değil",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFFFFB74D),
+                        Box(
                             modifier = Modifier
-                                .background(Color(0xFFFFB74D).copy(alpha = 0.16f), RoundedCornerShape(6.dp))
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                                .background(PrismTheme.PrismGradient)
+                                .border(1.5.dp, PrismTheme.AccentCyan, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (avatarBitmap != null) {
+                                Image(
+                                    bitmap = avatarBitmap.asImageBitmap(),
+                                    contentDescription = member.username,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                Text(
+                                    text = member.username.take(1).uppercase(),
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color.White
+                                )
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(14.dp)
+                                .clip(CircleShape)
+                                .background(statusColor)
+                                .border(2.dp, PrismTheme.CardDark, CircleShape)
                         )
                     }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "@${member.username}",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                                if (member.followsYou && !isInboxMode) {
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Seni Takip Ediyor",
+                                        fontSize = 9.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = PrismTheme.AccentCyan,
+                                        modifier = Modifier
+                                            .background(PrismTheme.AccentCyan.copy(alpha = 0.15f), RoundedCornerShape(6.dp))
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+
+                            if (member.unreadCount > 0) {
+                                Text(
+                                    text = "Yeni (${member.unreadCount})",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color.White,
+                                    modifier = Modifier
+                                        .background(PrismTheme.AccentPink, RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(3.dp))
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = member.statusLabel,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = statusColor
+                            )
+                            Text(
+                                text = " • ${member.followersCount} Takipçi",
+                                fontSize = 11.sp,
+                                color = PrismTheme.AccentPink,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+
+                        if (member.isOutdated) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "⚠️ Güncel Sürümde Değil",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFFFFB74D),
+                                modifier = Modifier
+                                    .background(Color(0xFFFFB74D).copy(alpha = 0.16f), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                 }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = if (isInboxMode && member.lastMessage.isNotBlank()) "💬 ${member.lastMessage}" else member.bio,
+                    fontSize = 12.sp,
+                    fontWeight = if (member.unreadCount > 0) FontWeight.Bold else FontWeight.Normal,
+                    color = if (member.unreadCount > 0) Color.White else PrismTheme.TextMuted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    lineHeight = 17.sp
+                )
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = member.bio,
-                fontSize = 12.sp,
-                color = PrismTheme.TextMuted,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                lineHeight = 17.sp
-            )
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -204,7 +240,12 @@ fun MemberCard(
                 ) {
                     Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(15.dp), tint = Color.White)
                     Spacer(modifier = Modifier.width(5.dp))
-                    Text("Mesaj At", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(
+                        text = if (isInboxMode) "Sohbeti Aç" else "Mesaj At",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
                 }
             }
         }

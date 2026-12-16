@@ -21,7 +21,7 @@ fun AdminOtaTab(
     adminPassword: String,
     onShowMessage: (String) -> Unit
 ) {
-    var versionInput by remember { mutableStateOf("2.0.0") }
+    var versionInput by remember { mutableStateOf("2.0.1") }
     var apkUrlInput by remember { mutableStateOf("") }
     var notesInput by remember { mutableStateOf("") }
     var isPublishing by remember { mutableStateOf(false) }
@@ -45,7 +45,7 @@ fun AdminOtaTab(
             OutlinedTextField(
                 value = versionInput,
                 onValueChange = { versionInput = it },
-                label = { Text("Yeni Sürüm Numarası (Örn: 2.0.0)") },
+                label = { Text("Yeni Sürüm Numarası (Örn: 2.0.1)") },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()

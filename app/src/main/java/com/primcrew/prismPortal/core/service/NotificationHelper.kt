@@ -15,8 +15,8 @@ import com.prismcrew.prismPortal.MainActivity
 import com.prismcrew.prismPortal.R
 
 object NotificationHelper {
-    private const val CHANNEL_ID = "prism_portal_announcements"
-    private const val CHANNEL_NAME = "PrismPortal Duyuruları"
+    private const val CHANNEL_ID = "prism_portal_alerts_v2"
+    private const val CHANNEL_NAME = "PrismPortal Duyuru ve Mesajlar"
 
     fun createNotificationChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -25,7 +25,7 @@ object NotificationHelper {
                 CHANNEL_NAME,
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Prism Crew ekosistemindeki yeni duyurular"
+                description = "Kaydırılarak kapatılabilen anlık duyuru ve DM bildirimleri"
                 enableVibration(true)
             }
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -34,23 +34,17 @@ object NotificationHelper {
     }
 
     fun showAnnouncementNotification(context: Context, tag: String, title: String, content: String) {
-        // Android 13+ bildirim izni verilmiş mi kontrol et
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) return
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         }
-
         createNotificationChannel(context)
 
         val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val pendingIntent = PendingIntent.getActivity(
             context,
-            0,
+            title.hashCode(),
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
@@ -61,11 +55,43 @@ object NotificationHelper {
             .setContentText(content)
             .setStyle(NotificationCompat.BigTextStyle().bigText(content))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setOngoing(false)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
 
         try {
-            NotificationManagerCompat.from(context).notify(System.currentTimeMillis().toInt(), builder.build())
+            NotificationManagerCompat.from(context).notify(title.hashCode(), builder.build())
+        } catch (_: Exception) {}
+    }
+
+    fun showDmNotification(context: Context, msgId: Long, senderUsername: String, content: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        }
+        createNotificationChannel(context)
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            senderUsername.hashCode(),
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_account_icon)
+            .setContentTitle("💬 @$senderUsername")
+            .setContentText(content)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(content))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setOngoing(false)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+
+        try {
+            NotificationManagerCompat.from(context).notify(senderUsername.hashCode(), builder.build())
         } catch (_: Exception) {}
     }
 }

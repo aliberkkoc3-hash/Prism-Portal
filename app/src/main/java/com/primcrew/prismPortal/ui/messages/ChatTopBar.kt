@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +31,8 @@ import com.prismcrew.prismPortal.ui.PrismTheme
 @Composable
 fun ChatTopBar(
     partner: PrismMemberItem,
+    isPartnerTyping: Boolean = false,
+    onOpenProfile: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val partnerBitmap = remember(partner.avatarBase64) {
@@ -40,9 +43,10 @@ fun ChatTopBar(
         } catch (_: Exception) { null }
     }
 
-    val statusColor = when (partner.statusType.lowercase()) {
-        "online" -> PrismTheme.AccentGreen
-        "idle" -> Color(0xFFFFB74D)
+    val statusColor = when {
+        isPartnerTyping -> PrismTheme.AccentCyan
+        partner.statusType.lowercase() == "online" -> PrismTheme.AccentGreen
+        partner.statusType.lowercase() == "idle" -> Color(0xFFFFB74D)
         else -> PrismTheme.TextMuted
     }
 
@@ -62,74 +66,83 @@ fun ChatTopBar(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri", tint = Color.White)
             }
 
-            Box(modifier = Modifier.size(44.dp)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape)
-                        .background(PrismTheme.PrismGradient)
-                        .border(1.5.dp, PrismTheme.AccentCyan, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (partnerBitmap != null) {
-                        Image(
-                            bitmap = partnerBitmap.asImageBitmap(),
-                            contentDescription = partner.username,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Text(
-                            text = partner.username.take(1).uppercase(),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White
-                        )
-                    }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(13.dp)
-                        .clip(CircleShape)
-                        .background(statusColor)
-                        .border(2.dp, PrismTheme.CardDark, CircleShape)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "@${partner.username}",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onOpenProfile() }
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.size(44.dp)) {
                     Box(
                         modifier = Modifier
-                            .size(7.dp)
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .background(PrismTheme.PrismGradient)
+                            .border(1.5.dp, PrismTheme.AccentCyan, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (partnerBitmap != null) {
+                            Image(
+                                bitmap = partnerBitmap.asImageBitmap(),
+                                contentDescription = partner.username,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Text(
+                                text = partner.username.take(1).uppercase(),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(13.dp)
                             .clip(CircleShape)
                             .background(statusColor)
-                    )
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text(
-                        text = partner.statusLabel,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = statusColor
+                            .border(2.dp, PrismTheme.CardDark, CircleShape)
                     )
                 }
-                if (partner.isOutdated) {
-                    Spacer(modifier = Modifier.height(2.dp))
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "⚠️ Güncel Sürümde Değil",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFFFB74D)
+                        text = "@${partner.username}",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White
                     )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(statusColor)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = if (isPartnerTyping) "✍️ yazıyor..." else partner.statusLabel,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = statusColor
+                        )
+                    }
+                    if (partner.isOutdated) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "⚠️ Güncel Sürümde Değil",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFFFB74D)
+                        )
+                    }
                 }
             }
 

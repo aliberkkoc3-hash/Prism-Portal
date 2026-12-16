@@ -156,7 +156,7 @@ object AdminApi {
                                 userId = obj.optString("user_id"),
                                 username = obj.optString("username"),
                                 bio = obj.optString("bio"),
-                                appVersion = obj.optString("app_version", "1.7.0"),
+                                appVersion = obj.optString("app_version", "2.0.1"),
                                 acceptedLaws = obj.optBoolean("accepted_laws", false),
                                 isBanned = obj.optBoolean("is_banned", false),
                                 banReason = obj.optString("ban_reason", "")

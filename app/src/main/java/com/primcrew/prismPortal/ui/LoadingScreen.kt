@@ -54,7 +54,7 @@ fun LoadingScreen(message: String = "Prism Portal hazırlanıyor...") {
         }
 
         PrismBrandFooter(
-            version = "v1.7.0",
+            version = "v2.0.1",
             modifier = Modifier.align(Alignment.BottomCenter)
         )
     }

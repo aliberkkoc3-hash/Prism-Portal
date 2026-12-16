@@ -51,6 +51,7 @@ class PrismLiveService : Service() {
                     val prefs = getSharedPreferences("PrismPortalPrefs", Context.MODE_PRIVATE)
                     val isNotifEnabled = prefs.getBoolean("notif_enabled", true)
                     val savedUser = prefs.getString("saved_username", "") ?: ""
+                    val savedUid = prefs.getString("saved_uid", "") ?: ""
 
                     if (!isNotifEnabled || savedUser.isEmpty()) {
                         isRunning = false
@@ -80,6 +81,21 @@ class PrismLiveService : Service() {
                         override fun onError(error: String) {}
                     })
 
+                    if (savedUid.isNotEmpty()) {
+                        PrismBackend.fetchLatestUnreadDm(savedUid) { msgId, sender, content ->
+                            val lastNotifiedDmId = prefs.getLong("last_notified_dm_id", 0L)
+                            if (msgId > lastNotifiedDmId) {
+                                prefs.edit().putLong("last_notified_dm_id", msgId).apply()
+                                NotificationHelper.showDmNotification(
+                                    context = applicationContext,
+                                    msgId = msgId,
+                                    senderUsername = sender,
+                                    content = content
+                                )
+                            }
+                        }
+                    }
+
                     Thread.sleep(5000L)
                 } catch (_: Exception) {
                     try {
@@ -96,7 +112,7 @@ class PrismLiveService : Service() {
                 "PrismPortal Canlı Bağlantı",
                 NotificationManager.IMPORTANCE_MIN
             ).apply {
-                description = "Uygulama kapalıyken anlık duyuruları dinler"
+                description = "Uygulama kapalıyken anlık duyuruları ve DM mesajlarını dinler"
                 setShowBadge(false)
             }
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -116,7 +132,7 @@ class PrismLiveService : Service() {
         return NotificationCompat.Builder(this, liveChannelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("PrismPortal Canlı Bağlantı Aktif")
-            .setContentText("Anlık duyurular dinleniyor")
+            .setContentText("Anlık duyurular ve DM dinleniyor")
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setOngoing(true)
             .setContentIntent(pendingIntent)
