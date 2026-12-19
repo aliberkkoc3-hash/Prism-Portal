@@ -36,11 +36,29 @@ fun UpdateNotesScreen(
     val features = remember {
         listOf(
             UpdateFeatureItem(
-                badge = "BUG FIXES",
-                title = "Versiyon Numara Sistemi",
-                description = "Versiyon hatası bildirim bugu düzeltildi.",
+                badge = "YENİ • GÜVENLİK",
+                title = "Prism Engine Code & Şifremi Unuttum",
+                description = "Profiline özel 9 haneli Engine Code eklendi. Giriş ekranından e-posta ve Engine Code ile şifreni anında sıfırlayabilirsin.",
                 accent = PrismTheme.AccentCyan
             ),
+            UpdateFeatureItem(
+                badge = "EKOSİSTEM",
+                title = "Dashboard Erişimlerim Sekmesi",
+                description = "Ana ekrandaki Erişimlerim sekmesinden Prism Crew, Prism Engine ve Prism Net yetki durumlarını anlık kontrol et.",
+                accent = PrismTheme.AccentGreen
+            ),
+            UpdateFeatureItem(
+                badge = "GELİŞMİŞ DM",
+                title = "Gelen Kutusu, Canlı Yazıyor & Profil Kartı",
+                description = "Okunmamış mesaj sayaçlı Gelen Kutusu, canlı 'yazıyor...' göstergesi ve tıklanabilir üye profil kartları eklendi.",
+                accent = PrismTheme.AccentPink
+            ),
+            UpdateFeatureItem(
+                badge = "AKILLI OTA",
+                title = "Otomatik Geri Sayımlı Güncelleme",
+                description = "Yeni sürümler için belirlenen mühlet sonunda uygulama kendini otomatik olarak en güncel sürüme yükseltir.",
+                accent = Color(0xFFFFB74D)
+            )
         )
     }
 
@@ -82,7 +100,7 @@ fun UpdateNotesScreen(
         Spacer(modifier = Modifier.height(10.dp))
 
         Text(
-            text = "PrismPortal Yenilendi!",
+            text = "PrismPortal v$versionName Yayında!",
             style = TextStyle(
                 brush = PrismTheme.PrismGradient,
                 fontSize = 23.sp,
