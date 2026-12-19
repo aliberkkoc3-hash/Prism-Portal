@@ -1,6 +1,7 @@
 package com.prismcrew.prismPortal.backend.api
 
 import com.prismcrew.prismPortal.backend.PrismBackend
+import com.prismcrew.prismPortal.states.UserAccessInfo
 import org.json.JSONObject
 
 object ProfileApi {
@@ -22,6 +23,25 @@ object ProfileApi {
         }.start()
     }
 
+    fun fetchIdentityById(userId: String, callback: (String, String) -> Unit) {
+        if (userId.isBlank()) return
+        Thread {
+            try {
+                val payload = JSONObject().apply { put("p_user_id", userId.trim()) }
+                val res = SupabaseClient.postRequest(
+                    "${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/get_prism_identity_by_id",
+                    payload.toString()
+                )
+                if (res.first == 200) {
+                    val obj = JSONObject(res.second)
+                    val uname = obj.optString("username", "")
+                    val bio = obj.optString("bio", "Prism Crew ekosistemi üyesi.")
+                    if (uname.isNotEmpty()) callback(uname, bio)
+                }
+            } catch (_: Exception) {}
+        }.start()
+    }
+
     fun fetchUserProfile(username: String, callback: PrismBackend.ProfileDataCallback) {
         Thread {
             try {
@@ -34,7 +54,30 @@ object ProfileApi {
                     val obj = JSONObject(res.second)
                     val bio = obj.optString("bio", "Prism Crew ekosistemi üyesi.")
                     val avatar = obj.optString("avatar_base64", "")
-                    callback.onLoaded(bio, avatar)
+                    val engineCode = obj.optString("engine_code", "")
+                    callback.onLoaded(bio, avatar, engineCode)
+                }
+            } catch (_: Exception) {}
+        }.start()
+    }
+        fun fetchUserAccess(userId: String, callback: (UserAccessInfo) -> Unit) {
+        if (userId.isBlank()) return
+        Thread {
+            try {
+                val payload = JSONObject().apply { put("p_user_id", userId.trim()) }
+                val res = SupabaseClient.postRequest(
+                    "${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/get_prism_user_access",
+                    payload.toString()
+                )
+                if (res.first == 200) {
+                    val obj = JSONObject(res.second)
+                    callback(
+                        UserAccessInfo(
+                            hasCrewAccess = obj.optBoolean("has_crew_access", false),
+                            hasEngineAccess = obj.optBoolean("has_engine_access", false),
+                            hasNetAccess = obj.optBoolean("has_net_access", false)
+                        )
+                    )
                 }
             } catch (_: Exception) {}
         }.start()
@@ -98,25 +141,6 @@ object ProfileApi {
             } catch (e: Exception) {
                 callback.onDone(false, "Hata: ${e.message}")
             }
-        }.start()
-    }
-
-    fun fetchIdentityById(userId: String, callback: (String, String) -> Unit) {
-        if (userId.isBlank()) return
-        Thread {
-            try {
-                val payload = JSONObject().apply { put("p_user_id", userId.trim()) }
-                val res = SupabaseClient.postRequest(
-                    "${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/get_prism_identity_by_id",
-                    payload.toString()
-                )
-                if (res.first == 200) {
-                    val obj = JSONObject(res.second)
-                    val uname = obj.optString("username", "")
-                    val bio = obj.optString("bio", "Prism Crew ekosistemi üyesi.")
-                    if (uname.isNotEmpty()) callback(uname, bio)
-                }
-            } catch (_: Exception) {}
         }.start()
     }
 }

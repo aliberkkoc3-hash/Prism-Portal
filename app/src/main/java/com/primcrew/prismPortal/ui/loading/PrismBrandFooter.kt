@@ -15,7 +15,7 @@ import com.prismcrew.prismPortal.ui.PrismTheme
 
 @Composable
 fun PrismBrandFooter(
-    version: String = "v2.0.1",
+    version: String = "v2.0.2",
     modifier: Modifier = Modifier
 ) {
     Column(

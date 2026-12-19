@@ -39,6 +39,7 @@ fun ProfileScreen(
     var usernameInput by remember { mutableStateOf(currentUsername) }
     var bioInput by remember { mutableStateOf(prefs.getString("saved_bio", "Prism Crew ekosistemi üyesi.") ?: "") }
     var avatarBase64 by remember { mutableStateOf(prefs.getString("saved_avatar", "") ?: "") }
+    var engineCode by remember { mutableStateOf(prefs.getString("saved_engine_code", "") ?: "") }
     var followersCount by remember { mutableIntStateOf(0) }
     var followingCount by remember { mutableIntStateOf(0) }
     var isGridEnabled by remember { mutableStateOf(prefs.getBoolean("grid_enabled", true)) }
@@ -47,12 +48,16 @@ fun ProfileScreen(
 
     LaunchedEffect(currentUsername) {
         PrismBackend.fetchUserProfile(currentUsername, object : PrismBackend.ProfileDataCallback {
-            override fun onLoaded(bio: String, remoteAvatar: String) {
+            override fun onLoaded(bio: String, remoteAvatar: String, remoteEngineCode: String) {
                 bioInput = bio
                 prefs.edit().putString("saved_bio", bio).apply()
                 if (remoteAvatar.isNotEmpty()) {
                     avatarBase64 = remoteAvatar
                     prefs.edit().putString("saved_avatar", remoteAvatar).apply()
+                }
+                if (remoteEngineCode.isNotEmpty()) {
+                    engineCode = remoteEngineCode
+                    prefs.edit().putString("saved_engine_code", remoteEngineCode).apply()
                 }
             }
         })
@@ -85,7 +90,7 @@ fun ProfileScreen(
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         } catch (_: Exception) { null }
     }
-    Column(
+        Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
@@ -99,6 +104,7 @@ fun ProfileScreen(
             avatarBitmap = avatarBitmap,
             followersCount = followersCount,
             followingCount = followingCount,
+            engineCode = engineCode,
             usernameInput = usernameInput,
             onUsernameChange = { usernameInput = it },
             bioInput = bioInput,

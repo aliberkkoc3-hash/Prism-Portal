@@ -163,7 +163,7 @@ object SocialApi {
         }.start()
     }
 
-    fun updatePresence(userId: String, state: String, version: String = "2.0.1") {
+    fun updatePresence(userId: String, state: String, version: String = "2.0.2") {
         if (userId.isBlank()) return
         Thread {
             try {

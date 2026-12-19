@@ -53,7 +53,8 @@ data class CrashReportItem(
 data class AppReleaseInfo(
     val versionName: String,
     val apkUrl: String,
-    val releaseNotes: String
+    val releaseNotes: String,
+    val deadlineDays: Int = 2
 )
 
 data class PrismMemberItem(
@@ -80,4 +81,10 @@ data class DirectMessageItem(
     val isRead: Boolean,
     val timeLabel: String,
     val isDeleted: Boolean = false
+)
+
+data class UserAccessInfo(
+    val hasCrewAccess: Boolean = false,
+    val hasEngineAccess: Boolean = false,
+    val hasNetAccess: Boolean = false
 )

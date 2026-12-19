@@ -120,7 +120,15 @@ object AdminApi {
         }.start()
     }
 
-    fun adminPublishRelease(adminUid: String, adminPassword: String, version: String, apkUrl: String, notes: String, callback: PrismBackend.SimpleActionCallback) {
+    fun adminPublishRelease(
+        adminUid: String,
+        adminPassword: String,
+        version: String,
+        apkUrl: String,
+        notes: String,
+        deadlineDays: Int = 3,
+        callback: PrismBackend.SimpleActionCallback
+    ) {
         Thread {
             try {
                 val payload = JSONObject().apply {
@@ -129,10 +137,11 @@ object AdminApi {
                     put("p_version", version)
                     put("p_apk_url", apkUrl)
                     put("p_notes", notes)
+                    put("p_deadline_days", deadlineDays.coerceIn(1, 4))
                 }
                 val res = SupabaseClient.postRequest("${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/admin_publish_release", payload.toString())
                 if (res.first == 200 && res.second.trim() == "true") {
-                    callback.onDone(true, "Yeni sürüm ($version) OTA olarak yayınlandı!")
+                    callback.onDone(true, "Yeni sürüm ($version) $deadlineDays gün mühletle OTA olarak yayınlandı!")
                 } else callback.onDone(false, "Sürüm yayınlanamadı.")
             } catch (e: Exception) { callback.onDone(false, "Hata: ${e.message}") }
         }.start()
@@ -156,7 +165,7 @@ object AdminApi {
                                 userId = obj.optString("user_id"),
                                 username = obj.optString("username"),
                                 bio = obj.optString("bio"),
-                                appVersion = obj.optString("app_version", "2.0.1"),
+                                appVersion = obj.optString("app_version", "2.0.2"),
                                 acceptedLaws = obj.optBoolean("accepted_laws", false),
                                 isBanned = obj.optBoolean("is_banned", false),
                                 banReason = obj.optString("ban_reason", "")

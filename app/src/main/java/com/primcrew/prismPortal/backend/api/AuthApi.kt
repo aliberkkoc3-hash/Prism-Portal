@@ -1,7 +1,6 @@
 package com.prismcrew.prismPortal.backend.api
 
 import com.prismcrew.prismPortal.backend.PrismBackend
-import org.json.JSONArray
 import org.json.JSONObject
 
 object AuthApi {
@@ -10,28 +9,42 @@ object AuthApi {
         Thread {
             try {
                 val payload = JSONObject().apply {
-                    put("email", email)
-                    put("password", password)
+                    put("email", email.trim())
+                    put("password", password.trim())
                 }
-                val response = SupabaseClient.postRequest(
+                val res = SupabaseClient.postRequest(
                     "${SupabaseClient.SUPABASE_URL}/auth/v1/token?grant_type=password",
                     payload.toString()
                 )
+                if (res.first == 200) {
+                    val json = JSONObject(res.second)
+                    val user = json.getJSONObject("user")
+                    val uid = user.getString("id")
+                    val uname = user.optJSONObject("user_metadata")?.optString("username")?.takeIf { it.isNotEmpty() }
+                        ?: email.substringBefore("@")
+                    val token = json.optString("access_token", "")
 
-                if (response.first == 200) {
-                    val resObj = JSONObject(response.second)
-                    val token = resObj.optString("access_token")
-                    val userId = resObj.optJSONObject("user")?.optString("id") ?: ""
-                    val fallbackName = email.substringBefore("@")
-                    val username = fetchUsername(userId, token) ?: fallbackName
-
-                    if (checkUserVerification(userId, token)) {
-                        callback.onSuccess(userId, username)
+                    val checkPayload = JSONObject().apply { put("p_user_id", uid) }
+                    val checkRes = SupabaseClient.postRequest(
+                        "${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/check_prism_access",
+                        checkPayload.toString()
+                    )
+                    if (checkRes.first == 200) {
+                        val status = checkRes.second.trim().removeSurrounding("\"")
+                        when {
+                            status == "OK" -> callback.onSuccess(uid, uname)
+                            status == "NEEDS_CODE" -> callback.onNeedsCode(uid, uname, token)
+                            status.startsWith("BANNED:") -> {
+                                val reason = status.removePrefix("BANNED:").trim()
+                                callback.onError("Hesabınız askıya alındı: $reason")
+                            }
+                            else -> callback.onError("Erişim yetkisi reddedildi ($status).")
+                        }
                     } else {
-                        callback.onNeedsCode(userId, username, token)
+                        callback.onError("Yetki kontrolü başarısız (${checkRes.first})")
                     }
                 } else {
-                    callback.onError("Giriş başarısız (${response.first}): ${response.second}")
+                    callback.onError("E-posta veya şifre hatalı!")
                 }
             } catch (e: Exception) {
                 callback.onError("Bağlantı hatası: ${e.message}")
@@ -47,49 +60,46 @@ object AuthApi {
                     put("p_email", email.trim())
                     put("p_password", password.trim())
                 }
-                val response = SupabaseClient.postRequest(
+                val res = SupabaseClient.postRequest(
                     "${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/register_prism_user",
                     payload.toString()
                 )
-
-                if (response.first == 200) {
-                    val resObj = JSONObject(response.second)
-                    if (resObj.has("error")) {
-                        callback.onError(resObj.getString("error"))
+                if (res.first == 200) {
+                    val out = res.second.trim().removeSurrounding("\"")
+                    if (out.startsWith("OK:")) {
+                        val uid = out.removePrefix("OK:").trim()
+                        callback.onNeedsCode(uid, username.trim(), "")
                     } else {
-                        val userId = resObj.optString("user_id")
-                        val uname = resObj.optString("username", username)
-                        callback.onNeedsCode(userId, uname, "")
+                        callback.onError(out)
                     }
                 } else {
-                    callback.onError("Kayıt başarısız (${response.first}): ${response.second}")
+                    callback.onError("Kayıt oluşturulamadı (${res.first})")
                 }
             } catch (e: Exception) {
                 callback.onError("Bağlantı hatası: ${e.message}")
             }
         }.start()
     }
-
-    fun verifyRegisterCode(userId: String, username: String, inputCode: String, callback: PrismBackend.CodeVerifyCallback) {
+    fun verifyRegisterCode(
+        userId: String,
+        username: String,
+        inputCode: String,
+        callback: PrismBackend.CodeVerifyCallback
+    ) {
         Thread {
             try {
                 val payload = JSONObject().apply {
-                    put("p_user_id", userId)
+                    put("p_user_id", userId.trim())
                     put("p_code", inputCode.trim())
                 }
                 val res = SupabaseClient.postRequest(
                     "${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/verify_prism_code",
                     payload.toString()
                 )
-
-                if (res.first == 200) {
-                    if (res.second.trim() == "true") {
-                        callback.onVerified(userId, username)
-                    } else {
-                        callback.onError("Hatalı RegisterCode! Lütfen yöneticiden aldığın kodu kontrol et.")
-                    }
+                if (res.first == 200 && res.second.trim() == "true") {
+                    callback.onVerified(userId, username)
                 } else {
-                    callback.onError("Doğrulama hatası (${res.first}): ${res.second}")
+                    callback.onError("Onay kodu hatalı veya henüz yönetici tarafından onaylanmadı!")
                 }
             } catch (e: Exception) {
                 callback.onError("Bağlantı hatası: ${e.message}")
@@ -97,30 +107,36 @@ object AuthApi {
         }.start()
     }
 
-    private fun checkUserVerification(userId: String, token: String): Boolean {
-        return try {
-            val res = SupabaseClient.getRequest(
-                "${SupabaseClient.SUPABASE_URL}/rest/v1/register_codes?user_id=eq.$userId&select=is_verified",
-                token
-            )
-            if (res.first == 200) {
-                val arr = JSONArray(res.second)
-                if (arr.length() == 0) true
-                else arr.getJSONObject(0).optBoolean("is_verified", false)
-            } else false
-        } catch (_: Exception) { false }
-    }
-
-    private fun fetchUsername(userId: String, token: String): String? {
-        return try {
-            val res = SupabaseClient.getRequest(
-                "${SupabaseClient.SUPABASE_URL}/rest/v1/profiles?id=eq.$userId&select=username",
-                token
-            )
-            if (res.first == 200) {
-                val arr = JSONArray(res.second)
-                if (arr.length() > 0) arr.getJSONObject(0).optString("username").takeIf { it.isNotEmpty() } else null
-            } else null
-        } catch (_: Exception) { null }
+    fun resetPasswordWithEngineCode(
+        email: String,
+        engineCode: String,
+        newPassword: String,
+        callback: PrismBackend.SimpleActionCallback
+    ) {
+        Thread {
+            try {
+                val payload = JSONObject().apply {
+                    put("p_email", email.trim())
+                    put("p_engine_code", engineCode.trim())
+                    put("p_new_password", newPassword.trim())
+                }
+                val res = SupabaseClient.postRequest(
+                    "${SupabaseClient.SUPABASE_URL}/rest/v1/rpc/reset_prism_password_with_code",
+                    payload.toString()
+                )
+                if (res.first == 200) {
+                    val msg = res.second.trim().removeSurrounding("\"")
+                    if (msg == "OK") {
+                        callback.onDone(true, "Şifren başarıyla güncellendi! Yeni şifrenle giriş yapabilirsin.")
+                    } else {
+                        callback.onDone(false, msg)
+                    }
+                } else {
+                    callback.onDone(false, "Sunucu hatası (${res.first})")
+                }
+            } catch (e: Exception) {
+                callback.onDone(false, "Bağlantı hatası: ${e.message}")
+            }
+        }.start()
     }
 }

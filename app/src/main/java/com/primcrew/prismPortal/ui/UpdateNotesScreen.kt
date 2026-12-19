@@ -27,7 +27,7 @@ import com.prismcrew.prismPortal.ui.updates.UpdateNoteCard
 
 @Composable
 fun UpdateNotesScreen(
-    versionName: String = "2.0.1",
+    versionName: String = "2.0.2",
     onContinue: () -> Unit
 ) {
     val context = LocalContext.current

@@ -57,7 +57,7 @@ object PrismBackend {
     }
 
     interface ProfileDataCallback {
-        fun onLoaded(bio: String, avatarBase64: String)
+        fun onLoaded(bio: String, avatarBase64: String, engineCode: String = "")
     }
 
     interface UsernameSyncCallback {
@@ -69,11 +69,14 @@ object PrismBackend {
     fun register(username: String, email: String, password: String, callback: AuthCallback) = AuthApi.register(username, email, password, callback)
     fun verifyRegisterCode(userId: String, username: String, inputCode: String, token: String, callback: CodeVerifyCallback) =
         AuthApi.verifyRegisterCode(userId, username, inputCode, callback)
+    fun resetPasswordWithEngineCode(email: String, engineCode: String, newPassword: String, callback: SimpleActionCallback) =
+        AuthApi.resetPasswordWithEngineCode(email, engineCode, newPassword, callback)
 
-    // Profile & Laws
+    // Profile & Laws & Access
     fun fetchUsernameById(userId: String, callback: UsernameSyncCallback) = ProfileApi.fetchUsernameById(userId, callback)
     fun fetchIdentityById(userId: String, callback: (String, String) -> Unit) = ProfileApi.fetchIdentityById(userId, callback)
     fun fetchUserProfile(username: String, callback: ProfileDataCallback) = ProfileApi.fetchUserProfile(username, callback)
+    fun fetchUserAccess(userId: String, callback: (UserAccessInfo) -> Unit) = ProfileApi.fetchUserAccess(userId, callback)
     fun updateUserProfile(oldUsername: String, newUsername: String, bio: String, avatarBase64: String, callback: SimpleActionCallback) =
         ProfileApi.updateUserProfile(oldUsername, newUsername, bio, avatarBase64, callback)
     fun checkLawsAccepted(userId: String, callback: (Boolean) -> Unit) = ProfileApi.checkLawsAccepted(userId, callback)
@@ -85,7 +88,7 @@ object PrismBackend {
     fun sendMessage(senderId: String, receiverId: String, content: String, callback: SimpleActionCallback) = SocialApi.sendMessage(senderId, receiverId, content, callback)
     fun deleteMessage(msgId: Long, userId: String, mode: String, callback: SimpleActionCallback) = SocialApi.deleteMessage(msgId, userId, mode, callback)
     fun fetchFollowCounts(username: String, callback: (Int, Int) -> Unit) = SocialApi.fetchFollowCounts(username, callback)
-    fun updatePresence(userId: String, state: String, version: String = "2.0.1") = SocialApi.updatePresence(userId, state, version)
+    fun updatePresence(userId: String, state: String, version: String = "2.0.2") = SocialApi.updatePresence(userId, state, version)
     fun fetchLatestUnreadDm(userId: String, callback: (Long, String, String) -> Unit) = SocialApi.fetchLatestUnreadDm(userId, callback)
     fun setTyping(userId: String, partnerId: String) = SocialApi.setTyping(userId, partnerId)
     fun checkPartnerTyping(partnerId: String, viewerId: String, callback: (Boolean) -> Unit) = SocialApi.checkPartnerTyping(partnerId, viewerId, callback)
@@ -107,6 +110,6 @@ object PrismBackend {
     fun adminPublishAnnouncement(adminUid: String, adminPassword: String, tag: String, title: String, content: String, date: String, callback: SimpleActionCallback) =
         AdminApi.adminPublishAnnouncement(adminUid, adminPassword, tag, title, content, date, callback)
     fun adminFetchCrashReports(adminUid: String, adminPassword: String, callback: AdminCrashCallback) = AdminApi.adminFetchCrashReports(adminUid, adminPassword, callback)
-    fun adminPublishRelease(adminUid: String, adminPassword: String, version: String, apkUrl: String, notes: String, callback: SimpleActionCallback) =
-        AdminApi.adminPublishRelease(adminUid, adminPassword, version, apkUrl, notes, callback)
+    fun adminPublishRelease(adminUid: String, adminPassword: String, version: String, apkUrl: String, notes: String, deadlineDays: Int = 3, callback: SimpleActionCallback) =
+        AdminApi.adminPublishRelease(adminUid, adminPassword, version, apkUrl, notes, deadlineDays, callback)
 }
