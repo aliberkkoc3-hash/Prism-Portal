@@ -65,21 +65,40 @@ object AuthApi {
                     payload.toString()
                 )
                 if (res.first == 200) {
-                    val out = res.second.trim().removeSurrounding("\"")
-                    if (out.startsWith("OK:")) {
-                        val uid = out.removePrefix("OK:").trim()
-                        callback.onNeedsCode(uid, username.trim(), "")
+                    val raw = res.second.trim()
+                    if (raw.startsWith("{")) {
+                        val obj = JSONObject(raw)
+                        val uid = obj.optString("user_id", "")
+                        val uname = obj.optString("username", username.trim()).ifBlank { username.trim() }
+                        val err = obj.optString("error", "")
+                        if (uid.isNotEmpty()) {
+                            callback.onNeedsCode(uid, uname, "")
+                        } else {
+                            callback.onError(err.ifEmpty { "Kayıt oluşturulamadı." })
+                        }
                     } else {
-                        callback.onError(out)
+                        val out = raw.removeSurrounding("\"")
+                        if (out.startsWith("OK:")) {
+                            val uid = out.removePrefix("OK:").trim()
+                            callback.onNeedsCode(uid, username.trim(), "")
+                        } else {
+                            callback.onError(out)
+                        }
                     }
                 } else {
-                    callback.onError("Kayıt oluşturulamadı (${res.first})")
+                    val errMsg = try {
+                        JSONObject(res.second).optString("message", "Kayıt oluşturulamadı (${res.first})")
+                    } catch (_: Exception) {
+                        "Kayıt oluşturulamadı (${res.first})"
+                    }
+                    callback.onError(errMsg)
                 }
             } catch (e: Exception) {
                 callback.onError("Bağlantı hatası: ${e.message}")
             }
         }.start()
     }
+
     fun verifyRegisterCode(
         userId: String,
         username: String,
